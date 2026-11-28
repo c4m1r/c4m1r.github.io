@@ -1,7 +1,8 @@
 /**
  * MilkDrop .milk -> Butterchurn 2.x adapter.
  * EEL2 is parsed and emitted as the JavaScript equation strings expected by
- * the pinned Butterchurn 2.6.7 runtime. Custom HLSL shaders remain unsupported.
+ * the pinned Butterchurn 2.6.7 runtime. Custom HLSL is translated lazily;
+ * unsupported shaders fall back with an explicit warning.
  */
 export type MilkPresetObject = Record<string, unknown>;
 export type MilkdropShaderStage = 'warp' | 'comp';
@@ -22,10 +23,10 @@ const EQUATION_KEYS = new Map([
   ['init', /^per_frame_init_(\d+)$/i],
   ['frame', /^per_frame_(\d+)$/i],
   ['pixel', /^per_pixel_(\d+)$/i],
-  ['waveInit', /^wave_(\d+)_init_(\d+)$/i],
+  ['waveInit', /^wave_(\d+)_init_?(\d+)$/i],
   ['waveFrame', /^wave_(\d+)_per_frame(\d+)$/i],
   ['wavePoint', /^wave_(\d+)_per_point(\d+)$/i],
-  ['shapeInit', /^shape_(\d+)_init_(\d+)$/i],
+  ['shapeInit', /^shape_(\d+)_init_?(\d+)$/i],
   ['shapeFrame', /^shape_(\d+)_per_frame(\d+)$/i],
 ]);
 
@@ -145,8 +146,8 @@ function cloneObject<T>(value: T): T {
 }
 
 function resolveSlotIndex(rawIndex: number, slotCount: number): number | null {
-  const index = rawIndex === 0 ? 0 : rawIndex - 1;
-  return Number.isInteger(rawIndex) && index >= 0 && index < slotCount ? index : null;
+  // MilkDrop numbers custom wave and shape fields and programs from zero.
+  return Number.isInteger(rawIndex) && rawIndex >= 0 && rawIndex < slotCount ? rawIndex : null;
 }
 
 const WAVE_FIELD_ALIASES: Record<string, string> = {
@@ -167,7 +168,8 @@ export async function convertMilkPreset(
   if (text.length > 2 * 1024 * 1024) throw new Error('MilkDrop preset exceeds the 2 MB import limit');
   const source = text.replace(/^\uFEFF/, '');
   const parser = parserOverride ?? (await import('milkdrop-eel-parser')).default;
-  const presetVersion = /MILKDROP_PRESET_VERSION\s*=\s*201/i.test(source) ? 2 : 1;
+  const version = Number(source.match(/^\s*MILKDROP_PRESET_VERSION\s*=\s*(\d+)\b/im)?.[1] ?? 0);
+  const presetVersion = version >= 200 ? 2 : 1;
   const section = source.match(/^\s*\[preset00\]\s*$/im);
   if (!section || section.index === undefined) throw new Error('Unsupported .milk file: [preset00] section was not found');
   const remainder = source.slice(section.index + section[0].length);
@@ -269,6 +271,9 @@ export async function convertMilkPreset(
 
   // Butterchurn 2.6.7 compiles JavaScript equation strings with its
   // presetBase helpers; it does not understand the newer *_eqs_eel fields.
+  delete preset.init_eqs_eel;
+  delete preset.frame_eqs_eel;
+  delete preset.pixel_eqs_eel;
   preset.init_eqs_str = '';
   preset.frame_eqs_str = '';
   preset.pixel_eqs_str = '';

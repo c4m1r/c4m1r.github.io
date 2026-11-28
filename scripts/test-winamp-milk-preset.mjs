@@ -15,6 +15,7 @@ const { convertMilkPreset, convertSimpleMilkPreset } = await import('data:text/j
 const basePreset = {
   baseVals: { zoom: 9, decay: 0.1, gammaadj: 8, wave_mode: 6, wave_a: 0.1, echo_zoom: 8, echo_alpha: 1, echo_orient: 3, wrap: 0, red_blue: 1, seed_only: 123 },
   init_eqs_str: 'seed-init();', frame_eqs_str: 'seed-frame();', pixel_eqs_str: 'seed-pixel();',
+  init_eqs_eel: 'seed-eel-init', frame_eqs_eel: 'seed-eel-frame', pixel_eqs_eel: 'seed-eel-pixel',
   shapes: Array.from({ length: 4 }, () => ({ baseVals: { enabled: 0, sides: 4, x: 0.5, y: 0.5 }, init_eqs_str: 'seed-shape-init();', frame_eqs_str: 'seed-shape-frame();' })),
   waves: Array.from({ length: 4 }, () => ({ baseVals: { enabled: 0, samples: 512, sep: 0, scaling: 1, smoothing: 0.5, r: 1, g: 1, b: 1, a: 1 }, init_eqs_str: 'seed-wave-init();', frame_eqs_str: 'seed-wave-frame();', point_eqs_str: 'seed-wave-point();' })),
 };
@@ -70,7 +71,7 @@ test('transpiles custom wave init/frame/per-point EEL and legacy wavecode fields
 });
 
 test('transpiles custom shape init/frame EEL and legacy shapecode fields', async () => {
-  const result = await convert('[preset00]\nshape_1_enabled=1\nshape_1_sides=8\nshapecode_0_bAdditive=1\nshape_1_init_1=q1=0;\nshape_1_per_frame1=x=0.4;\n');
+  const result = await convert('[preset00]\nshape_0_enabled=1\nshape_0_sides=8\nshapecode_0_bAdditive=1\nshape_0_init1=q1=0;\nshape_0_per_frame1=x=0.4;\n');
   const shape = result.preset.shapes[0];
   assert.equal(shape.baseVals.enabled, 1);
   assert.equal(shape.baseVals.sides, 8);
@@ -136,4 +137,48 @@ test('counts enabled custom wave/shape slots even when they contain no EEL block
   assert.equal(result.converted.customWaves, 1);
   assert.equal(result.converted.customShapes, 1);
   assert.equal(result.warnings.length, 0);
+});
+
+test('keeps zero-based wave and shape slots independent, including the last supported slot', async () => {
+  const result = await convert([
+    '[preset00]',
+    'wavecode_0_enabled=1', 'wavecode_0_samples=128', 'wave_0_init1=q1=1;',
+    'wavecode_1_enabled=1', 'wavecode_1_samples=256', 'wave_1_init_1=q1=2;',
+    'wavecode_3_enabled=1', 'wave_3_per_point1=y=sample;',
+    'shapecode_0_enabled=1', 'shapecode_0_sides=3', 'shape_0_init1=q1=3;',
+    'shapecode_1_enabled=1', 'shapecode_1_sides=6', 'shape_1_init_1=q1=4;',
+    'shapecode_3_enabled=1', 'shape_3_per_frame1=x=0.5;',
+    'wavecode_4_enabled=1', 'shape_4_per_frame1=x=1;',
+  ].join('\n'));
+  const { waves, shapes } = result.preset;
+  assert.equal(waves[0].baseVals.samples, 128);
+  assert.equal(waves[1].baseVals.samples, 256);
+  assert.match(waves[0].init_eqs_str, /a\['q1'\]\s*=\s*1/);
+  assert.match(waves[1].init_eqs_str, /a\['q1'\]\s*=\s*2/);
+  assert.match(waves[3].point_eqs_str, /a\['y'\]/);
+  assert.equal(shapes[0].baseVals.sides, 3);
+  assert.equal(shapes[1].baseVals.sides, 6);
+  assert.match(shapes[0].init_eqs_str, /a\['q1'\]\s*=\s*3/);
+  assert.match(shapes[1].init_eqs_str, /a\['q1'\]\s*=\s*4/);
+  assert.match(shapes[3].frame_eqs_str, /a\['x'\]/);
+  assert.equal(result.converted.customWaves, 3);
+  assert.equal(result.converted.customShapes, 3);
+  assert.ok(result.warnings.some((warning) => warning.includes('wavecode_4_enabled')));
+  assert.ok(result.warnings.some((warning) => warning.includes('shape equation slot: 4')));
+  for (const key of ['init_eqs_eel', 'frame_eqs_eel', 'pixel_eqs_eel']) {
+    assert.equal(key in result.preset, false);
+  }
+});
+
+test('recognizes MilkDrop 2.0 and 2.1 preset versions', async () => {
+  for (const [version, expected] of [[100, 1], [200, 2], [201, 2]]) {
+    const seen = [];
+    const parser = {
+      convert_basic_preset: (value) => { seen.push(value); return {}; },
+      make_wave_map: () => ({}),
+      make_shape_map: () => ({}),
+    };
+    await convertMilkPreset('MILKDROP_PRESET_VERSION=' + version + '\n[preset00]\nzoom=1', basePreset, parser);
+    assert.deepEqual(seen, [expected]);
+  }
 });
