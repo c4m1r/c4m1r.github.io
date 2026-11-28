@@ -8,7 +8,7 @@ import startOrb from './assets/images/start-orb.png';
 import startOrbHover from './assets/images/start-orb-hover.png';
 import userAvatar from './assets/images/user-avatar.png';
 import shutdownIcon from './assets/images/shutdown.png';
-import volumeIcon from './assets/icons/volume.png';
+import volumeIcon from './assets/icons/volume-transparent.png';
 import computerIcon from './assets/icons/computer.png';
 import internetExplorerIcon from './assets/icons/internet-explorer.png';
 import mailIcon from './assets/icons/mail.png';
