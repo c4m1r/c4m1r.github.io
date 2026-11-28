@@ -36,7 +36,7 @@
   min-width: 40px !important;
   max-width: 40px !important;
   margin: 0 8px 0 2px !important;
-  top: -7px;
+  top: 0; /* reference: the orb rises about 5 px above the 30 px taskbar, not 12 */
   border: 0 !important;
   border-radius: 0 !important;
   background: url('../../../themes/vista/assets/start-orb.png') center / 40px 40px no-repeat !important;
