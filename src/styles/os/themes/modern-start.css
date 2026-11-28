@@ -9,6 +9,8 @@
   box-sizing: border-box;
   color: var(--ms-fg);
   background: var(--ms-bg);
+  backdrop-filter: blur(var(--ms-blur, 40px)) saturate(var(--ms-saturate, 180%));
+  -webkit-backdrop-filter: blur(var(--ms-blur, 40px)) saturate(var(--ms-saturate, 180%));
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   font-size: 13px;
   line-height: 1.25;
@@ -54,6 +56,8 @@
   min-width: 168px;
   padding: 4px 0;
   background: var(--ms-popup);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid var(--ms-border);
   box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
 }
@@ -62,13 +66,16 @@
 
 /* ---------- Windows 10 ---------- */
 .win10-start {
-  --ms-bg: rgba(31, 31, 31, .97);
+  /* Acrylic glass: translucent with a blur, so the desktop bleeds through tinted dark. */
+  --ms-bg: rgba(23, 23, 23, .76);
+  --ms-blur: 36px;
+  --ms-saturate: 160%;
   --ms-fg: #fff;
   --ms-muted: #a8a8a8;
   --ms-hover: rgba(255, 255, 255, .12);
   --ms-accent: #0078d7;
-  --ms-border: #404040;
-  --ms-popup: #2b2b2b;
+  --ms-border: rgba(255, 255, 255, .1);
+  --ms-popup: rgba(43, 43, 43, .9);
   left: 0;
   bottom: 40px;
   width: 648px;
@@ -132,13 +139,16 @@
 
 /* ---------- Windows 11 ---------- */
 .win11-start {
-  --ms-bg: rgba(243, 243, 243, .97);
+  /* Mica-style glass: translucent with a strong blur, so the wallpaper bleeds through tinted. */
+  --ms-bg: rgba(246, 248, 252, .72);
+  --ms-blur: 50px;
+  --ms-saturate: 180%;
   --ms-fg: #1a1a1a;
   --ms-muted: #5f5f5f;
   --ms-hover: rgba(0, 0, 0, .06);
   --ms-accent: #0067c0;
-  --ms-border: #d6d6d6;
-  --ms-popup: #f9f9f9;
+  --ms-border: rgba(255, 255, 255, .5);
+  --ms-popup: rgba(249, 249, 249, .85);
   /* Centred above the taskbar and flush with its top edge (the Windows 11 taskbar is 48 px high). */
   left: calc(50% - 320px);
   bottom: 48px;
@@ -149,7 +159,7 @@
   border: 1px solid var(--ms-border);
   border-bottom: 0;
   border-radius: 8px 8px 0 0;
-  box-shadow: 0 -2px 16px rgba(0, 0, 0, .12);
+  box-shadow: 0 -2px 16px rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .6);
   overflow: hidden;
 }
 .win11-start .ms-popup { right: 0; bottom: 100%; margin-bottom: 8px; border-radius: 6px; }

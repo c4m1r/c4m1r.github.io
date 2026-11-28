@@ -138,6 +138,8 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; items: ContextMenuItem[] } | null>(null);
   const [desktopColorScheme, setDesktopColorScheme] = useState<'light' | 'dark'>(() => getSystemSettings().perOs?.[theme]?.colorScheme ?? 'dark');
   const [volumeLevel, setVolumeLevel] = useState(70);
+  // Windows 10/11 action center brightness slider: a real backlight-style dim, like the iOS/macOS ones below.
+  const [windowsBrightness, setWindowsBrightness] = useState(100);
   const [iosBrightnessLevel, setIosBrightnessLevel] = useState(() => {
     if (typeof window === 'undefined') return 78;
     const saved = Number(localStorage.getItem('ios-brightness-level'));
@@ -1546,6 +1548,9 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
           ? String(Math.max(0, Math.min(0.55, ((100 - iosBrightnessLevel) / 100) * 0.55)))
           : '0',
         '--ios-night-shift': themeKey.startsWith('ios-') && nightModeEnabled ? '0.14' : '0',
+        '--windows-screen-dim': (themeKey === 'win10' || themeKey === 'win11')
+          ? String(Math.max(0, Math.min(0.6, ((100 - windowsBrightness) / 100) * 0.6)))
+          : '0',
         '--mac-desktop-icon-scale': themeKey === 'macos-26' ? String(macDesktopIconScale) : '1',
         '--mac-screen-dim': themeKey === 'macos-26'
           ? String(Math.max(0, Math.min(0.48, ((100 - macBrightnessLevel) / 100) * 0.48)))
@@ -2292,6 +2297,9 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
             time={time}
             volumeIconSrc={volumeIconSrc}
             muteIconSrc={muteIconSrc}
+            brightness={windowsBrightness}
+            onBrightnessChange={setWindowsBrightness}
+            onOpenControlPanel={() => { launchApp('control-panel'); }}
             fullscreenIconSrc={fullscreenIconSrc}
             notificationIconSrc={notificationIconSrc}
             trayExpandIconSrc={themeAssets.trayExpandIcon}
