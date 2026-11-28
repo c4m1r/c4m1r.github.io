@@ -885,7 +885,6 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
     return () => window.clearInterval(cycle);
   }, [visualizerAutoCycle, showVideo, videoShade, videoMode]);
   const [videoUrl, setVideoUrl] = useState('');
-  const [videoFileName, setVideoFileName] = useState('');
   const unifiedNavigationRef = useRef<(direction: -1 | 1) => void>(() => {});
   const [videoQueue, setVideoQueue] = useState<Array<{ url: string; name: string }>>([]);
   const [unifiedMediaOrder, setUnifiedMediaOrder] = useState<string[]>([]);
@@ -921,7 +920,6 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
       urlsToRelease.forEach((url) => URL.revokeObjectURL(url));
       setVideoQueue([]);
       setVideoUrl('');
-      setVideoFileName('');
       setVideoStatus('');
       setVideoIsPlaying(false);
       setVideoAutoplayPending(false);
@@ -1262,7 +1260,6 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
       setVideoIsPlaying(false);
       setVideoAutoplayPending(false);
       setVideoUrl('');
-      setVideoFileName('');
     }
     initWebAudio();
     await winampController.play();
@@ -1436,7 +1433,6 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
   const switchVideoMode = useCallback((mode: 'video' | 'visualizer') => {
     if (mode === 'video' && videoMode !== 'video') {
       setVideoUrl('');
-      setVideoFileName('');
     }
     if (mode === 'visualizer' && videoMode === 'video') {
       videoElementRef.current?.pause();
@@ -1470,7 +1466,6 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
       setVideoIsPlaying(false);
       setVideoAutoplayPending(false);
       setVideoUrl('');
-      setVideoFileName('');
       winampController.setTrack(item.audioIndex);
       initWebAudio();
       void winampController.play();
@@ -1479,7 +1474,6 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
     winampController.pause();
     setVideoMode('video');
     setVideoUrl(item.url);
-    setVideoFileName(item.name);
     setVideoStatus('');
     setVideoIsPlaying(false);
     setVideoAutoplayPending(true);
@@ -2687,7 +2681,6 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
                 videoElementRef.current?.pause();
                 setVideoQueue(nextQueue);
                 setVideoUrl(nextQueue[0].url);
-                setVideoFileName(nextQueue[0].name);
                 setVideoStatus('');
                 setVideoAutoplayPending(false);
                 setVideoIsPlaying(false);
