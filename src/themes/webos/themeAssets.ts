@@ -12,6 +12,7 @@ import ieIconWebos from '../winxp/assets/icons/ie.png';
 import mailIconWebos from '../winxp/assets/icons/outlook.png';
 import mediaPlayerIconWebos from '../winxp/assets/icons/mediaplayer.png';
 import winampIconWebos from '../winxp/assets/icons/winamp.png';
+import loopsIcon from '../../apps/loops/assets/favicon.ico';
 import gamesIconWebos from '../winxp/assets/icons/pinball.png';
 import projectsIconWebos from '../winxp/assets/icons/folder_program.png';
 import userAvatarWebos from '../winxp/assets/user.gif';
@@ -127,6 +128,7 @@ export interface ThemeAssets {
   mailIcon?: string;
   mediaPlayerIcon?: string;
   winampIcon?: string;
+  loopsIcon?: string;
   gamesIcon?: string;
   doomIcon?: string;
   gamesFolderIcon?: string;
@@ -194,6 +196,7 @@ const sharedWebosAssets: ThemeAssets = {
   mailIcon: mailIconWebos,
   mediaPlayerIcon: mediaPlayerIconWebos,
   winampIcon: winampIconWebos,
+  loopsIcon,
   gamesIcon: gamesIconWebos,
   gamesFolderIcon: gamesFolderIconWebos,
   projectsIcon: projectsIconWebos,
@@ -415,6 +418,7 @@ export const THEME_ASSETS: Record<ThemeAssetId, ThemeAssets> = {
     // Game icons are theme-neutral; Win2000 has its own asset object, so it lists them explicitly.
     snakeIcon: snakeIconAsset,
     memoryIcon: memoryIconAsset,
+    loopsIcon,
     // No 2000 Pinball art in the set yet; XP art is used until it is sourced.
     pinballIcon: pinballIconWebos,
     startupSound: OS_SOUNDS.win2000.startup,

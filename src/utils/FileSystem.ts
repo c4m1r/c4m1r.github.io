@@ -12,6 +12,7 @@ import snakeGameIcon from '../apps/games/assets/snake-icon.svg';
 import memoryGameIcon from '../apps/games/assets/memory-icon.svg';
 import { PROJECT_PLAYLIST } from '../apps/mediaplayer/playlist';
 import winampIcon from '../themes/winxp/assets/icons/winamp.png';
+import loopsIcon from '../apps/loops/assets/favicon.ico';
 import dateTimeIcon from '../themes/winxp/assets/icons/Date and Time.png';
 import terminalIcon from '../themes/winxp/assets/icons/cmd.png';
 import helpIcon from '../themes/winxp/assets/icons/help.png';
@@ -326,7 +327,7 @@ export const initialFileSystem: Record<string, FileSystemItem> = {
                                 'projects.exe': { id: 'app-projects-grid', name: 'projects.exe', type: 'file', appId: 'projects-grid', icon: defaultTextIcon },
                                 'help-library.exe': { id: 'app-blog', name: 'help-library.exe', type: 'file', appId: 'blog', icon: defaultTextIcon },
                                 'terminal.exe': { id: 'app-terminal', name: 'terminal.exe', type: 'file', appId: 'terminal', icon: defaultTextIcon },
-                                'loops.exe': { id: 'app-loops', name: 'loops.exe', type: 'file', appId: 'loops', icon: defaultTextIcon },
+                                'loops.exe': { id: 'app-loops', name: 'loops.exe', type: 'file', appId: 'loops', icon: loopsIcon },
                                 }
                             }
                         }
@@ -525,7 +526,7 @@ const APP_ICON_URLS: Record<string, string | undefined> = {
     'control-panel': WINXP_ASSETS.controlPanelIcon,
     terminal: terminalIcon,
     blog: WINXP_ASSETS.richTextIcon,
-    loops: winampIcon,
+    loops: loopsIcon,
     minesweeper: WINXP_ASSETS.minesweeperIcon,
     snake: snakeGameIcon,
     memory: memoryGameIcon,

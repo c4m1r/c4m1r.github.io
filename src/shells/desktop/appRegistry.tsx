@@ -112,7 +112,7 @@ export const appRegistry: Record<string, DesktopAppDefinition> = {
     },
     iconKey: 'loopsIcon',
     component: LoopsApp,
-    defaultWindow: { width: 580, height: 600, resizable: true },
+    defaultWindow: { width: 560, height: 600, resizable: false },
     showInStartMenu: false,
     showOnDesktop: false,
   },

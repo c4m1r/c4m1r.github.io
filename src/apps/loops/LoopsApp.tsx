@@ -87,7 +87,7 @@ const COLOR_NAMES = ['void', 'green', 'yellow', 'orange', 'blue', 'crimson', 'vi
 
 function getCellColorClass(code: string): string {
   const val = parseInt(code, 16);
-  if (isNaN(val) || val === 0) return 'loop-cell--void';
+  if (isNaN(val) || val === 0 || val === 8) return 'loop-cell--void';
   const isLit = val >= 8;
   const colorIndex = isLit ? val - 8 : val;
   const colorName = COLOR_NAMES[colorIndex] ?? 'mono';
@@ -103,7 +103,9 @@ export function LoopsApp() {
   const [isPlaying, setIsPlaying] = useState(() => winampController.getState().isPlaying);
   const [activePattern, setActivePattern] = useState(PATTERN_0CHAN);
   const [cells, setCells] = useState<string[]>(() => PATTERN_0CHAN.pattern.split(''));
-  const [flashingIndices, setFlashingIndices] = useState<Set<number>>(() => new Set());
+  const cellRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const flashAnimations = useRef(new Map<number, Animation>());
+  const chpokRef = useRef<HTMLAudioElement | null>(null);
 
   const currentTrack = PROJECT_PLAYLIST[trackIndex] ?? PROJECT_PLAYLIST[0];
 
@@ -115,16 +117,40 @@ export function LoopsApp() {
   const initWebAudio = useCallback(() => {
     const sharedAudio = winampController.getWebAudio();
     audioCtxRef.current = sharedAudio.ctx;
-    analyserRef.current = sharedAudio.analyser;
+    if (!sharedAudio.ctx || analyserRef.current) return;
+    const tap = winampController.getVisualizerAudioNode();
+    if (!tap) return;
+    const analyser = sharedAudio.ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0.9;
+    analyser.minDecibels = -100;
+    analyser.maxDecibels = 0;
+    tap.connect(analyser);
+    analyserRef.current = analyser;
   }, []);
 
   useEffect(() => {
     initWebAudio();
+    const animations = flashAnimations.current;
+    return () => {
+      const analyser = analyserRef.current;
+      if (analyser) {
+        try { winampController.getVisualizerAudioNode()?.disconnect(analyser); } catch { /* already disconnected */ }
+        analyser.disconnect();
+        analyserRef.current = null;
+      }
+      animations.forEach((animation) => animation.cancel());
+      animations.clear();
+      chpokRef.current?.pause();
+      chpokRef.current = null;
+    };
   }, [initWebAudio]);
 
   const playChpok = useCallback(() => {
     try {
-      const snd = new Audio(chpokSoundUrl);
+      const snd = chpokRef.current ?? new Audio(chpokSoundUrl);
+      chpokRef.current = snd;
+      snd.currentTime = 0;
       snd.volume = 0.35;
       void snd.play().catch(() => undefined);
     } catch {
@@ -142,7 +168,7 @@ export function LoopsApp() {
     if (audioCtxRef.current?.state === 'suspended') {
       void audioCtxRef.current.resume();
     }
-    await winampController.playRandom();
+    await winampController.play();
   }, [initWebAudio]);
 
   const nextTrack = useCallback(() => winampController.next(), []);
@@ -155,92 +181,74 @@ export function LoopsApp() {
     setCells(p.pattern.split(''));
   };
 
-  // Click on cell flashes it and plays chpok
-  const handleCellClick = (index: number) => {
-    playChpok();
-    setFlashingIndices((prev) => new Set([...prev, index]));
-    setTimeout(() => {
-      setFlashingIndices((prev) => {
-        const next = new Set(prev);
-        next.delete(index);
-        return next;
-      });
-    }, 280);
-  };
+  // Original 0chan behavior: a cell is busy for its 300 ms flash.
+  const flashCell = useCallback((index: number) => {
+    const cell = cellRefs.current[index];
+    if (!cell || flashAnimations.current.has(index)) return;
+    const color = getComputedStyle(cell).getPropertyValue('--loop-flash-color').trim();
+    if (!color || color === 'transparent') return;
+    const spread = cell.dataset.lit === 'true' ? 10 : 8;
+    const animation = cell.animate([
+      { background: color, boxShadow: `0 0 2px 2px ${color}, 0 0 ${spread}px ${spread}px ${color}` },
+      { boxShadow: '0 0 0 0 transparent' },
+    ], { duration: 300, easing: 'ease-out' });
+    flashAnimations.current.set(index, animation);
+    const release = () => {
+      if (flashAnimations.current.get(index) === animation) flashAnimations.current.delete(index);
+    };
+    animation.onfinish = release;
+    animation.oncancel = release;
+  }, []);
 
-  // Real-time Visualizer & Waveform loop
   useEffect(() => {
-    let animId: number;
-    const timeDomain = new Uint8Array(128);
-    const freqDomain = new Uint8Array(128);
+    const animations = flashAnimations.current;
+    animations.forEach((animation) => animation.cancel());
+    animations.clear();
+  }, [activePattern]);
 
+  useEffect(() => {
+    let frame = 0;
+    const samples = new Uint8Array(2048);
+    const activeCount = cells.filter((code) => code !== '0' && code !== '8').length;
+    const trim = Math.max(1, Math.floor(Math.sqrt(activeCount)));
+    const color = activePattern.name === 'Im Blue' ? '#49b6c7' : '#59c44d';
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
     const render = () => {
       const analyser = analyserRef.current;
-      const canvas = canvasRef.current;
-      const ctx = canvas?.getContext('2d');
-
-      if (isPlaying && analyser) {
-        analyser.getByteTimeDomainData(timeDomain);
-        analyser.getByteFrequencyData(freqDomain);
-
-        // Flash cells based on peak audio beats
-        let maxEnergy = 0;
-        for (let i = 0; i < freqDomain.length; i++) {
-          if (freqDomain[i] > maxEnergy) maxEnergy = freqDomain[i];
-        }
-
-        if (maxEnergy > 160) {
-          const count = Math.min(6, Math.floor((maxEnergy - 160) / 16));
-          const flashed = new Set<number>();
-          for (let c = 0; c < count; c++) {
-            const randIdx = Math.floor(Math.random() * cells.length);
-            if (cells[randIdx] !== '0') {
-              flashed.add(randIdx);
-            }
-          }
-          if (flashed.size > 0) {
-            setFlashingIndices(flashed);
-            setTimeout(() => setFlashingIndices(new Set()), 120);
+      if (canvas && ctx && analyser && isPlaying && document.visibilityState === 'visible') {
+        // Read a complete FFT-sized time-domain buffer, not the Winamp 64-point tap.
+        analyser.getByteTimeDomainData(samples);
+        // Keep the original threshold and sampling stride. Only grid indices exist.
+        for (let index = 0; index < cells.length; index += trim) {
+          if (samples[index] / 256 > 0.65) {
+            flashCell(index + Math.floor(Math.random() * trim));
           }
         }
-      }
-
-      // Draw Waveform on canvas
-      if (ctx && canvas) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#59c44d';
-
-        if (isPlaying && analyser) {
-          const sliceWidth = canvas.width / timeDomain.length;
-          let x = 0;
-          ctx.beginPath();
-          ctx.strokeStyle = '#59c44d';
-          ctx.lineWidth = 2;
-          for (let i = 0; i < timeDomain.length; i++) {
-            const v = timeDomain[i] / 128.0;
-            const y = (v * canvas.height) / 2;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-            x += sliceWidth;
-          }
-          ctx.stroke();
-        } else {
-          // Idle flat line
-          ctx.strokeStyle = '#223820';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(0, canvas.height / 2);
-          ctx.lineTo(canvas.width, canvas.height / 2);
-          ctx.stroke();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < samples.length; i++) {
+          const x = i * (canvas.width - 1) / (samples.length - 1);
+          const y = (samples[i] / 256) * (canvas.height - 2) + 1;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
+        ctx.stroke();
       }
-
-      animId = requestAnimationFrame(render);
+      frame = requestAnimationFrame(render);
     };
-
-    animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
-  }, [cells.length, isPlaying]);
+    if (canvas && ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#223820';
+      ctx.fillRect(0, canvas.height / 2, canvas.width, 1);
+    }
+    if (isPlaying) {
+      initWebAudio();
+      frame = requestAnimationFrame(render);
+    }
+    return () => cancelAnimationFrame(frame);
+  }, [activePattern, cells, flashCell, initWebAudio, isPlaying]);
 
 
   return (
@@ -267,26 +275,27 @@ export function LoopsApp() {
         <div
           className="loop-nullgrid"
           style={{
-            gridTemplateColumns: `repeat(${activePattern.x}, 18px)`,
-            gridTemplateRows: `repeat(${activePattern.y}, 18px)`,
+            gridTemplateColumns: `repeat(${activePattern.x}, var(--loop-cell-size))`,
+            gridTemplateRows: `repeat(${activePattern.y}, var(--loop-cell-size))`,
           }}
         >
           {cells.map((code, idx) => {
             const colorClass = getCellColorClass(code);
-            const isFlashing = flashingIndices.has(idx);
             return (
               <div
                 key={idx}
-                className={`loop-cell ${colorClass} ${isFlashing ? 'is-flashing' : ''}`}
-                onClick={() => handleCellClick(idx)}
-                title={`Cell #${idx}`}
+                ref={(node) => { cellRefs.current[idx] = node; }}
+                className={`loop-cell ${colorClass}`}
+                data-lit={parseInt(code, 16) >= 8}
+                onPointerEnter={() => flashCell(idx)}
+                onPointerDown={() => { flashCell(idx); playChpok(); }}
               />
             );
           })}
         </div>
 
         {/* Real-time Oscilloscope Waveform Canvas */}
-        <canvas ref={canvasRef} className="loop-waveform-canvas" width={520} height={48} />
+        <canvas ref={canvasRef} className="loop-waveform-canvas" width={850} height={96} />
       </div>
 
       {/* Toolbar & Controls */}

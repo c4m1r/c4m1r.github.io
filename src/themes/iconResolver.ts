@@ -3,6 +3,7 @@ import type { FileSystemItem } from '../utils/FileSystem';
 import { THEME_ASSETS, type ThemeAssetId, type ThemeAssets } from './webos/themeAssets';
 import { MACOS_APP_ICON_BY_ID, MACOS_SYSTEM_ICON_BY_ID, getIosIconMap } from '../shells/desktop/appleIconAssets';
 import { getFileAssociation } from './fileAssociations';
+import loopsIcon from '../apps/loops/assets/favicon.ico';
 
 type IconThemeAssets = ThemeAssets & { userAvatar?: string };
 
@@ -35,7 +36,7 @@ const APP_ASSET_KEYS: Readonly<Record<string, keyof IconThemeAssets>> = {
   'control-panel': 'controlPanelIcon',
   terminal: 'terminalIcon',
   blog: 'richTextIcon',
-  loops: 'winampIcon',
+  loops: 'loopsIcon',
   minesweeper: 'minesweeperIcon',
   doom1: 'doomIcon',
   doom2: 'doomIcon',
@@ -61,6 +62,7 @@ function getThemeAssets(theme: ThemeId): IconThemeAssets {
  * the active OS icon registry.
  */
 export function resolveFileIcon(item: FileSystemItem, theme: ThemeId): string {
+  if (item.appId === 'loops') return loopsIcon;
   if (item.appId) {
     if (APPLE_THEMES.has(theme)) {
       const appleIcon = MACOS_APP_ICON_BY_ID[item.appId] ?? MACOS_SYSTEM_ICON_BY_ID[item.appId];
