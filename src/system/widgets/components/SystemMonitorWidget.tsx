@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '../../../contexts/useApp';
 import { Cpu, HardDrive } from 'lucide-react';
-import { Gauge } from '../../../shells/desktop/components/VistaSidebar';
+import { Gauge } from './VistaWidgetArt';
 import type { WidgetDesign } from '../types';
 
 export function SystemMonitorWidget({ design = 'glass' }: { design?: WidgetDesign }) {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../../contexts/useApp';
-import { AnalogClock } from '../../../shells/desktop/components/VistaSidebar';
+import { AnalogClock } from './VistaWidgetArt';
 import type { WidgetDesign } from '../types';
 import {
   ensureCalendarEvents,

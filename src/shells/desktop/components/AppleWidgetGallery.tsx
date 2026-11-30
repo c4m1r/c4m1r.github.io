@@ -106,7 +106,7 @@ export function AppleWidgetGallery({ open, visibility, onClose, onToggle, onPres
     return () => window.removeEventListener('desktop-widget-layout-updated', syncPresets);
   }, [themeKey]);
 
-  const combinedClock = shared ? Boolean(webosVisibility.clock) : visibility.clock && visibility.calendar;
+  const combinedClock = shared || (visibility.clock && visibility.calendar);
   const getPresetValue = (key: keyof AppleWidgetVisibility) => {
     const id = (key === 'clock' || key === 'calendar') && combinedClock ? 'clockCalendar' : key;
     return selectedPresets[id] ?? (shared ? 'compact' : 'standard');
@@ -162,7 +162,7 @@ export function AppleWidgetGallery({ open, visibility, onClose, onToggle, onPres
             if (visibility.clock && visibility.calendar && widget.key === 'calendar') return false;
             return true;
           }).map((widget) => {
-            const isCombinedClock = widget.key === 'clock' && (shared ? Boolean(webosVisibility.clock) : visibility.clock && visibility.calendar);
+            const isCombinedClock = widget.key === 'clock' && (shared || (visibility.clock && visibility.calendar));
             const isEnabled = shared ? Boolean(webosVisibility[widget.key as keyof DesktopWidgetsVisibility]) : Boolean(visibility[widget.key]);
             const widgetIndex = widgets.findIndex((entry) => entry.key === widget.key);
             const displayTitle = isCombinedClock ? locale.clockCalendar : (locale.widgets[widgetIndex]?.[0] ?? widget.title);

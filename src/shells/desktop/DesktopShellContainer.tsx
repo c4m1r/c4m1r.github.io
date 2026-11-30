@@ -1511,11 +1511,9 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
         onClose={() => { setShowAppleWidgetGallery(false); closeWindow('app:widget-gallery'); }}
         onToggle={(key) => {
           if (themeKey === 'webos' || themeKey === 'vista') {
-            setWebosWidgetVisibility((current) => {
-              const next = { ...current, [key]: !current[key as keyof DesktopWidgetsVisibility] };
-              saveStoredWidgetsVisibility(next, themeKey === 'webos' ? WIDGETS_STORAGE_KEY : `${WIDGETS_STORAGE_KEY}_${themeKey}`);
-              return next;
-            });
+            const next = { ...webosWidgetVisibility, [key]: !webosWidgetVisibility[key as keyof DesktopWidgetsVisibility] };
+            setWebosWidgetVisibility(next);
+            saveStoredWidgetsVisibility(next, themeKey === 'webos' ? WIDGETS_STORAGE_KEY : `${WIDGETS_STORAGE_KEY}_${themeKey}`);
             return;
           }
           setAppleWidgetVisibility((current) => {

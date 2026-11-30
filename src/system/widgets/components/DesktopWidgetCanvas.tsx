@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type PointerEvent } from 'react';
 import { packEdgeWidgets } from '../edgeLayout';
 import type { WidgetAppearance } from '../types';
 
@@ -54,6 +54,7 @@ export function DesktopWidgetCanvas({ themeKey, items, appearance }: DesktopWidg
   const edgeColumns = appearance?.columns ?? 2;
   const isEdgeLayout = Boolean(edgeSide);
   const measuredWidthRef = useRef(0);
+  const [measuredWidth, setMeasuredWidth] = useState(0);
   const itemsRef = useRef(items);
   itemsRef.current = items;
   const itemIds = items.map((item) => item.id).join('|');
@@ -177,21 +178,24 @@ export function DesktopWidgetCanvas({ themeKey, items, appearance }: DesktopWidg
 
   const pack = useCallback((current: Record<string, Placement>, width: number) => {
     if (!edgeSide || width <= 0) return current;
+    const stored = readPlacements(storageKey);
     const entries = itemsRef.current.map(item => {
-      const preset = getPreset(item, current[item.id]);
+      const saved = current[item.id] ?? stored[item.id];
+      const preset = getPreset(item, saved);
       const compact = item.presets.find(option => option.id === 'compact');
-      const chosen = !current[item.id] ? (compact ?? preset) : preset;
+      const chosen = !saved ? (compact ?? preset) : preset;
       return { id: item.id, width: chosen.width, height: chosen.height, preset: chosen.id };
     });
     return packEdgeWidgets(entries, width, edgeColumns, edgeSide);
-  }, [edgeSide, edgeColumns, getPreset]);
+  }, [edgeSide, edgeColumns, getPreset, storageKey]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const width = canvas.clientWidth;
     if (width <= 0 || canvas.clientHeight <= 0) return;
     measuredWidthRef.current = width;
+    setMeasuredWidth(width);
     setPlacements((current) => {
       const normalized = isEdgeLayout ? pack(current, width) : normalizePlacements(current, canvas.getBoundingClientRect());
       const same = Object.keys(current).length === Object.keys(normalized).length &&
@@ -210,10 +214,11 @@ export function DesktopWidgetCanvas({ themeKey, items, appearance }: DesktopWidg
       return;
     }
     try {
-      localStorage.setItem(storageKey, JSON.stringify(placements));
+      if (isEdgeLayout && measuredWidthRef.current <= 0) return;
+      localStorage.setItem(storageKey, JSON.stringify(isEdgeLayout ? { ...readPlacements(storageKey), ...placements } : placements));
       window.dispatchEvent(new CustomEvent('desktop-widget-layout-updated', { detail: { themeKey } }));
     } catch { /* storage may be unavailable */ }
-  }, [placements, storageKey, themeKey]);
+  }, [placements, storageKey, themeKey, isEdgeLayout]);
 
   const clampAll = useCallback(() => {
     const canvas = canvasRef.current;
@@ -223,6 +228,7 @@ export function DesktopWidgetCanvas({ themeKey, items, appearance }: DesktopWidg
     if (width <= 0 || canvas.clientHeight <= 0) return;
     const widthChanged = measuredWidthRef.current !== width;
     measuredWidthRef.current = width;
+    setMeasuredWidth(width);
     if (isEdgeLayout && !widthChanged) return;
     setPlacements((current) => {
       const normalized = isEdgeLayout ? pack(current, width) : normalizePlacements(current, bounds);
@@ -234,10 +240,12 @@ export function DesktopWidgetCanvas({ themeKey, items, appearance }: DesktopWidg
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || typeof ResizeObserver === 'undefined') return;
+    if (!canvas) return;
+    window.addEventListener('resize', clampAll);
+    if (typeof ResizeObserver === 'undefined') return () => window.removeEventListener('resize', clampAll);
     const observer = new ResizeObserver(clampAll);
     observer.observe(canvas);
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); window.removeEventListener('resize', clampAll); };
   }, [clampAll]);
 
   const moveWidget = (event: PointerEvent<HTMLDivElement>) => {
@@ -269,7 +277,7 @@ export function DesktopWidgetCanvas({ themeKey, items, appearance }: DesktopWidg
     if (dragRef.current?.pointerId !== event.pointerId) return;
     dragRef.current = null;
     const canvas = canvasRef.current;
-    if (canvas) {
+    if (canvas && !isEdgeLayout) {
       const bounds = canvas.getBoundingClientRect();
       setPlacements((current) => normalizePlacements(current, bounds));
     }
@@ -314,11 +322,11 @@ export function DesktopWidgetCanvas({ themeKey, items, appearance }: DesktopWidg
     <div ref={canvasRef} className="desktop-widget-canvas" data-theme-key={themeKey} data-widget-design={appearance?.design} data-widget-side={edgeSide} aria-label="Desktop widgets">
       {items.map((item) => {
         const placement = placements[item.id];
-        if (!placement) return null;
+        if (!placement || (isEdgeLayout && measuredWidth <= 0)) return null;
         const preset = getPreset(item, placement);
         if (!preset) return null;
         const canvasBounds = canvasRef.current?.getBoundingClientRect();
-        const width = Math.min(preset.width, Math.max(1, (canvasRef.current?.clientWidth ?? preset.width + (isEdgeLayout ? 16 : 0)) - (isEdgeLayout ? 16 : 0)));
+        const width = Math.min(preset.width, Math.max(1, (isEdgeLayout ? measuredWidth : (canvasRef.current?.clientWidth ?? preset.width)) - (isEdgeLayout ? 16 : 0)));
         // Match the dimensions used by placement normalization on fixed-height desktop canvases.
         // WebOS intentionally grows vertically and scrolls, so its widget height remains unconstrained.
         const height = themeKey === 'webos' || isEdgeLayout ? preset.height : Math.min(preset.height, canvasBounds?.height ?? preset.height);

@@ -93,6 +93,20 @@ export function saveWidgetAppearance(theme: string, value: WidgetAppearance) {
 }
 
 export function getSharedWidgetVisibility(theme: string): DesktopWidgetsVisibility {
-  return getStoredWidgetsVisibility(theme === 'webos' ? WIDGETS_STORAGE_KEY : WIDGETS_STORAGE_KEY + '_' + theme,
-    theme === 'webos' ? WEBOS_DEFAULT_WIDGETS_VISIBILITY : theme === 'vista' ? VISTA_DEFAULT_WIDGETS_VISIBILITY : DEFAULT_WIDGETS_VISIBILITY);
+  const key = theme === 'webos' ? WIDGETS_STORAGE_KEY : WIDGETS_STORAGE_KEY + '_' + theme;
+  if (theme === 'vista') {
+    try {
+      // Migrate the previous alternative Vista gallery's saved selections once.
+      if (!localStorage.getItem(key) && localStorage.getItem('vista-sidebar-skin') === 'alternative') {
+        const previous = JSON.parse(localStorage.getItem('desktop-apple-widget-visibility-v2') ?? 'null');
+        if (previous) {
+          const migrated = { ...DEFAULT_WIDGETS_VISIBILITY };
+          for (const name of Object.keys(migrated) as Array<keyof DesktopWidgetsVisibility>) migrated[name] = name === 'clock' ? Boolean(previous.clock || previous.calendar) : Boolean(previous[name]);
+          localStorage.setItem(key, JSON.stringify(migrated));
+          return migrated;
+        }
+      }
+    } catch { /* fall back to OS defaults */ }
+  }
+  return getStoredWidgetsVisibility(key, theme === 'webos' ? WEBOS_DEFAULT_WIDGETS_VISIBILITY : theme === 'vista' ? VISTA_DEFAULT_WIDGETS_VISIBILITY : DEFAULT_WIDGETS_VISIBILITY);
 }
