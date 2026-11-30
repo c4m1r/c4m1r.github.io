@@ -136,11 +136,29 @@ const RSS_CACHE_TTL_MS = 15 * 60 * 1000;
 const RSS_PARTIAL_RETRY_MS = 2 * 60 * 1000;
 const RSS_REQUEST_TIMEOUT_MS = 10000;
 
-async function fetchTextWithTimeout(url: string): Promise<string> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), RSS_REQUEST_TIMEOUT_MS);
+// Publisher-specific transport corrections; the configured source URL is kept
+// intact as the IndexedDB identity, so historical articles remain visible.
+export function resolveRssTransportUrl(sourceUrl: string): string {
   try {
-    const response = await fetch(url, { signal: controller.signal });
+    const url = new URL(sourceUrl);
+    if (['www.playground.ru', 'playground.ru'].includes(url.hostname) && url.pathname === '/rss/news.xml') {
+      url.protocol = 'https:';
+      return url.href;
+    }
+    if (url.hostname === 'www.goha.ru' && /^\/rss\/(?:%3a|:)warframe(?:%20)?$/i.test(url.pathname)) {
+      url.protocol = 'https:';
+      url.pathname = '/rss/:Warframe%20';
+      return url.href;
+    }
+  } catch { /* original validation and diagnostics handle invalid URLs */ }
+  return sourceUrl;
+}
+
+async function fetchTextWithTimeout(url: string, timeoutMs = RSS_REQUEST_TIMEOUT_MS): Promise<string> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { signal: controller.signal, credentials: 'omit' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return await response.text();
   } finally { clearTimeout(timeout); }
@@ -306,9 +324,10 @@ export async function fetchFeedArticles(source: RssSource): Promise<RssArticle[]
 async function fetchFeedResult(source: RssSource): Promise<{ articles: RssArticle[] | null; reason: string }> {
   // null = transport/parser failure; [] = a valid feed with no current entries.
   const attempts: string[] = [];
+  const transportUrl = resolveRssTransportUrl(source.url);
   const message = (error: unknown) => error instanceof Error ? (error.name === 'AbortError' ? 'timeout' : error.message) : String(error);
   try {
-    const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(source.url)}`;
+    const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(transportUrl)}`;
     const { response, data } = await fetchJsonWithTimeout<Rss2JsonPayload>(apiUrl);
     if (response.ok && data?.status === 'ok' && Array.isArray(data.items)) {
       const articles = data.items.map((item) => {
@@ -389,16 +408,16 @@ async function fetchFeedResult(source: RssSource): Promise<{ articles: RssArticl
       };
     });
   };
-  // Prefer direct CORS-enabled feeds where available, then independent XML proxy paths.
-  const directUrl = source.url.replace(/^http:/i, 'https:');
+  // Preserve the original source identity while requesting its corrected URL.
+  const directUrl = transportUrl.replace(/^http:/i, 'https:');
   const routes: Array<[string, () => Promise<string>]> = [
     ['Direct HTTPS', () => fetchTextWithTimeout(directUrl)],
+    ['cors.dev XML', () => fetchTextWithTimeout(`https://proxy.cors.dev/?url=${encodeURIComponent(transportUrl)}`, 30000)],
     ['AllOrigins JSON', async () => {
-      const { response, data } = await fetchJsonWithTimeout<AllOriginsPayload>(`https://api.allorigins.win/get?url=${encodeURIComponent(source.url)}`);
+      const { response, data } = await fetchJsonWithTimeout<AllOriginsPayload>(`https://api.allorigins.win/get?url=${encodeURIComponent(transportUrl)}`);
       if (!response.ok || typeof data?.contents !== 'string' || !data.contents.trim()) throw new Error(response.ok ? 'empty response' : `HTTP ${response.status}`);
       return data.contents;
     }],
-    ['CORS proxy', () => fetchTextWithTimeout(`https://corsproxy.io/?url=${encodeURIComponent(directUrl)}`)],
   ];
   for (const [label, load] of routes) {
     try { return { articles: parseXml(await load()), reason: '' }; }

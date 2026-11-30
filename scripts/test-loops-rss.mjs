@@ -8,7 +8,7 @@ async function load(path) {
   return import('data:text/javascript;base64,' + Buffer.from(output).toString('base64'));
 }
 const { LOOP_VISUALIZER, selectFlashIndices } = await load('../src/apps/loops/loopVisualizer.ts');
-const { fetchFeedArticles } = await load('../src/system/widgets/services/rssService.ts');
+const { fetchFeedArticles, resolveRssTransportUrl } = await load('../src/system/widgets/services/rssService.ts');
 test('Loops uses native reference threshold, FFT and flash duration', () => {
   assert.equal(LOOP_VISUALIZER.fftSize, 2048);
   assert.equal(LOOP_VISUALIZER.smoothing, 0.9);
@@ -38,9 +38,33 @@ test('RSS fallback preserves valid empty feeds and reports non-feed failures', a
     assert.equal(calls[1], 'https://example.invalid/feed');
     valid = false;
     assert.equal(await fetchFeedArticles(source), null);
-    assert.ok(calls.some(url => url.includes('corsproxy.io')));
+    assert.ok(calls.some(url => url.includes('proxy.cors.dev')));
   } finally {
     globalThis.fetch = originalFetch;
     if (originalParser) globalThis.DOMParser = originalParser; else delete globalThis.DOMParser;
   }
+});
+
+
+test('publisher transport corrections preserve source identities and use exact Warframe tag whitespace', async () => {
+  const pg = 'http://www.playground.ru/rss/news.xml';
+  const goha = 'https://www.goha.ru/rss/:Warframe';
+  assert.equal(resolveRssTransportUrl(pg), 'https://www.playground.ru/rss/news.xml');
+  assert.equal(resolveRssTransportUrl(goha), 'https://www.goha.ru/rss/:Warframe%20');
+  assert.equal(resolveRssTransportUrl('https://www.goha.ru/rss/%3AWarframe'), 'https://www.goha.ru/rss/:Warframe%20');
+  assert.equal(resolveRssTransportUrl('https://www.goha.ru/rss/:Warframe%20'), 'https://www.goha.ru/rss/:Warframe%20');
+  assert.equal(resolveRssTransportUrl('https://www.goha.ru/rss/news'), 'https://www.goha.ru/rss/news');
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(url);
+    return new Response(JSON.stringify({ status: 'ok', items: [{ title: 'Test news', link: 'https://www.goha.ru/test', pubDate: '2026-11-30T12:00:00Z' }] }));
+  };
+  try {
+    const source = { id: 'warframe', url: goha, category: 'Ивенты', title: 'GoHa Warframe', enabled: true };
+    const articles = await fetchFeedArticles(source);
+    assert.equal(new URL(calls[0]).searchParams.get('rss_url'), 'https://www.goha.ru/rss/:Warframe%20');
+    assert.equal(articles[0].sourceUrl, goha);
+    assert.equal(articles[0].category, 'Ивенты');
+  } finally { globalThis.fetch = originalFetch; }
 });
