@@ -4,6 +4,7 @@ import { winampController } from '../../system/audio/winampController';
 import loopsIconUrl from './assets/favicon.ico';
 import chpokSoundUrl from './assets/chpok.mp3';
 import './loops.css';
+import { LOOP_VISUALIZER, selectFlashIndices } from './loopVisualizer';
 
 // Default 0chan logo pattern (12 columns x 18 rows)
 const PATTERN_0CHAN = {
@@ -96,6 +97,7 @@ function getCellColorClass(code: string): string {
 
 export function LoopsApp() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const barsRef = useRef<HTMLCanvasElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
 
@@ -121,10 +123,10 @@ export function LoopsApp() {
     const tap = winampController.getVisualizerAudioNode();
     if (!tap) return;
     const analyser = sharedAudio.ctx.createAnalyser();
-    analyser.fftSize = 2048;
-    analyser.smoothingTimeConstant = 0.9;
-    analyser.minDecibels = -100;
-    analyser.maxDecibels = 0;
+    analyser.fftSize = LOOP_VISUALIZER.fftSize;
+    analyser.smoothingTimeConstant = LOOP_VISUALIZER.smoothing;
+    analyser.minDecibels = LOOP_VISUALIZER.minDecibels;
+    analyser.maxDecibels = LOOP_VISUALIZER.maxDecibels;
     tap.connect(analyser);
     analyserRef.current = analyser;
   }, []);
@@ -191,7 +193,7 @@ export function LoopsApp() {
     const animation = cell.animate([
       { background: color, boxShadow: `0 0 2px 2px ${color}, 0 0 ${spread}px ${spread}px ${color}` },
       { boxShadow: '0 0 0 0 transparent' },
-    ], { duration: 300, easing: 'ease-out' });
+    ], { duration: LOOP_VISUALIZER.flashMs, easing: 'ease-out' });
     flashAnimations.current.set(index, animation);
     const release = () => {
       if (flashAnimations.current.get(index) === animation) flashAnimations.current.delete(index);
@@ -208,21 +210,29 @@ export function LoopsApp() {
 
   useEffect(() => {
     let frame = 0;
-    const samples = new Uint8Array(2048);
+    const samples = new Uint8Array(LOOP_VISUALIZER.fftSize);
     const activeCount = cells.filter((code) => code !== '0' && code !== '8').length;
-    const trim = Math.max(1, Math.floor(Math.sqrt(activeCount)));
+
     const color = activePattern.name === 'Im Blue' ? '#49b6c7' : '#59c44d';
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
+    const bars = barsRef.current;
+    const barsContext = bars?.getContext('2d');
+    if (bars && barsContext) barsContext.clearRect(0, 0, bars.width, bars.height);
     const render = () => {
       const analyser = analyserRef.current;
       if (canvas && ctx && analyser && isPlaying && document.visibilityState === 'visible') {
         // Read a complete FFT-sized time-domain buffer, not the Winamp 64-point tap.
         analyser.getByteTimeDomainData(samples);
         // Keep the original threshold and sampling stride. Only grid indices exist.
-        for (let index = 0; index < cells.length; index += trim) {
-          if (samples[index] / 256 > 0.65) {
-            flashCell(index + Math.floor(Math.random() * trim));
+        for (const index of selectFlashIndices(samples, cells.length, activeCount)) flashCell(index);
+        if (bars && barsContext) {
+          barsContext.clearRect(0, 0, bars.width, bars.height);
+          barsContext.fillStyle = color;
+          // Native reference uses 2 px bars every 4 px on an 850 × 240 surface.
+          for (let i = 0; i * 4 < bars.width; i++) {
+            const height = bars.height * samples[i] / 256;
+            barsContext.fillRect(i * 4, Math.ceil(bars.height - height), 2, height);
           }
         }
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -272,6 +282,9 @@ export function LoopsApp() {
 
       {/* Nullgrid of dancing squares */}
       <div className="loop-grid-wrapper">
+        <div className="loop-pixel-stage">
+          <canvas ref={barsRef} className="loop-spectrum-bars" width={850} height={240} aria-hidden="true" />
+          <div className="loop-spectrum-shadow" aria-hidden="true" />
         <div
           className="loop-nullgrid"
           style={{
@@ -294,6 +307,7 @@ export function LoopsApp() {
           })}
         </div>
 
+        </div>
         {/* Real-time Oscilloscope Waveform Canvas */}
         <canvas ref={canvasRef} className="loop-waveform-canvas" width={850} height={96} />
       </div>

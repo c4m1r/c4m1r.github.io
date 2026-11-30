@@ -317,7 +317,7 @@ async function fetchFeedResult(source: RssSource): Promise<{ articles: RssArticl
         const image = item.thumbnail || item.enclosure?.link || extractImage(rawContent) || extractImage(rawDescription);
         const link = resolveFeedUrl(item.link, source.url) || source.url;
         return {
-          id: `${source.id}:${link}`,
+          id: `${source.id}:${link === source.url ? item.guid?.trim() || item.title || link : link}`,
           guid: item.guid?.trim() || undefined,
           title: item.title || 'Новость',
           description: cleanHtml(rawDescription).slice(0, 320),
@@ -375,7 +375,7 @@ async function fetchFeedResult(source: RssSource): Promise<{ articles: RssArticl
         extractImage(rawDescription);
       const link = resolveFeedUrl(rawLink, source.url) || source.url;
       return {
-        id: `${source.id}:${link}`,
+        id: `${source.id}:${link === source.url ? guid || title : link}`,
         guid,
         title,
         description: cleanHtml(rawDescription).slice(0, 320),

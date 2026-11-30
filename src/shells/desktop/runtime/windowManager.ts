@@ -173,6 +173,7 @@ export function useWindowManagerState(initialWindows: OpenWindowOptions[] = []):
 
   const maximizeWindow = useCallback(
     (id: string) => {
+      if (id === 'app:loops') return;
       setWindows((prev) => {
         if (!prev.some((window) => window.id === id)) {
           return prev;

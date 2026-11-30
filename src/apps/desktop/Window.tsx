@@ -191,6 +191,7 @@ export function Window({
   };
 
   const handleMaximize = () => {
+    if (id === 'app:loops' && !maximized) return;
     if (maximized && onRestore) {
       onRestore();
     } else if (onMaximize) {
@@ -272,6 +273,7 @@ export function Window({
                 type="button"
                 onMouseDown={(event) => event.stopPropagation()}
                 onClick={handleMaximize}
+                disabled={id === 'app:loops' && !maximized}
                 className={`xp-titlebar__button ${maximized ? 'xp-titlebar__button--restore' : 'xp-titlebar__button--maximize'}`}
                 aria-label={maximized ? 'Restore' : 'Maximize'}
               />
@@ -358,6 +360,7 @@ export function Window({
           />
           <button
             onClick={handleMaximize}
+            disabled={id === 'app:loops' && !maximized}
             className={`win98-control-button os-button ${maximized ? 'win98-control-button--restore' : 'win98-control-button--maximize'}`}
             aria-label={maximized ? 'Restore' : 'Maximize'}
           />

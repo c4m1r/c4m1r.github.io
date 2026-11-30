@@ -112,11 +112,15 @@ export function NewsRssFeedWindow() {
     if (!element) return;
     const update = () => setFeedWidth(element.clientWidth);
     update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
+    }
     const observer = new ResizeObserver(update);
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const effectiveColumns = feedWidth > 0 ? Math.min(columns, Math.max(1, Math.floor((feedWidth + 12) / 172))) : columns;
+  const effectiveColumns = feedWidth > 0 ? Math.min(columns, Math.max(1, Math.floor((feedWidth - 20) / 172))) : columns;
   const [settingsText, setSettingsText] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [refreshMeta, setRefreshMeta] = useState<RssRefreshMetadata>(() => getRssRefreshMetadata());
