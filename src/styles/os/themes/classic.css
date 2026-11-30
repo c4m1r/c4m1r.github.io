@@ -64,15 +64,19 @@
   background: #d4d0c8 !important;
 }
 
-/* Windows 95, 98 and 2000 Start sit in the bottom-left corner: no shared taskbar padding in front of it. */
+/* Windows 95, 98 and 2000 Start sit in the bottom-left corner: no shared taskbar padding in front of it.
+   The base .os-statusbar rule (shared with in-app status bars) also adds 8px of padding on the right,
+   which pushes the tray box too far from the screen's edge versus the reference; zero that side too. */
 .os-win2000 .taskbar,
 .theme-98 .taskbar {
-  padding-left: 0 !important;
+  padding: 0 !important;
 }
 
 .os-win2000 .taskbar__inner,
 .theme-98 .taskbar__inner {
-  padding-left: 0 !important;
+  /* Reference shows the tray box almost flush with the screen's right edge: the base 8px
+     right padding (meant for XP's rounded taskbar) leaves too big a gap here, so zero it too. */
+  padding: 0 !important;
 }
 
 /* ── 1. Window Chrome ───────────────────────────────────────── */
@@ -359,7 +363,10 @@
   background-color: var(--win98-gray) !important;
   height: 22px !important;
   padding: 0 6px !important;
-  margin-right: 3px !important;
+  /* Reference: the sunken tray box sits almost flush with the screen's right edge, with only
+     a couple of pixels of taskbar background showing past it (now that taskbar__inner's own
+     right padding is zeroed above). */
+  margin-right: 2px !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   color: #000000 !important;

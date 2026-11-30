@@ -36,7 +36,11 @@
   min-width: 40px !important;
   max-width: 40px !important;
   margin: 0 8px 0 2px !important;
-  top: 0; /* reference: the orb rises about 5 px above the 30 px taskbar, not 12 */
+  /* The taskbar centres its children, which would split the 10 px of overhang evenly above and
+     below the 30 px bar. The reference shows it only above: anchor the orb to the bar's bottom
+     edge instead, so all 10 px of overhang sit on top and none below. */
+  align-self: flex-end !important;
+  top: auto !important;
   border: 0 !important;
   border-radius: 0 !important;
   background: url('../../../themes/vista/assets/start-orb.png') center / 40px 40px no-repeat !important;
