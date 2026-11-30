@@ -68,3 +68,31 @@ export function createDesktopWidgetPresets() {
     { id: 'wide', label: 'Широкий', width: 420, height: 260 },
   ];
 }
+
+export const VISTA_DEFAULT_WIDGETS_VISIBILITY: DesktopWidgetsVisibility = {
+  ...DEFAULT_WIDGETS_VISIBILITY, clock: true, monitor: true, news: true,
+};
+
+export type WidgetDesign = 'glass' | 'vista';
+export type WidgetSide = 'left' | 'right';
+export interface WidgetAppearance { design: WidgetDesign; side: WidgetSide; columns: 1 | 2; }
+export function getWidgetAppearance(theme: string): WidgetAppearance {
+  const defaults: WidgetAppearance = { design: theme === 'vista' ? 'vista' : 'glass', side: 'right', columns: theme === 'vista' ? 1 : 2 };
+  try {
+    const oldVista = theme === 'vista' && localStorage.getItem('vista-sidebar-skin') === 'alternative';
+    if (oldVista) defaults.design = 'glass';
+    const saved = JSON.parse(localStorage.getItem('desktop-widget-appearance-v1:' + theme) ?? 'null');
+    return { design: saved?.design === 'vista' || saved?.design === 'glass' ? saved.design : defaults.design,
+      side: saved?.side === 'left' ? 'left' : 'right',
+      columns: saved?.columns === 1 || saved?.columns === 2 ? saved.columns : defaults.columns };
+  } catch { return defaults; }
+}
+export function saveWidgetAppearance(theme: string, value: WidgetAppearance) {
+  try { localStorage.setItem('desktop-widget-appearance-v1:' + theme, JSON.stringify(value)); } catch { /* session only */ }
+  window.dispatchEvent(new CustomEvent('desktop-widget-appearance-changed', { detail: { theme, value } }));
+}
+
+export function getSharedWidgetVisibility(theme: string): DesktopWidgetsVisibility {
+  return getStoredWidgetsVisibility(theme === 'webos' ? WIDGETS_STORAGE_KEY : WIDGETS_STORAGE_KEY + '_' + theme,
+    theme === 'webos' ? WEBOS_DEFAULT_WIDGETS_VISIBILITY : theme === 'vista' ? VISTA_DEFAULT_WIDGETS_VISIBILITY : DEFAULT_WIDGETS_VISIBILITY);
+}

@@ -284,3 +284,16 @@
 .desktop-widget-canvas__content { overflow: auto; }
 .desktop-widget-canvas__content > .glass-widget,
 .desktop-widget-canvas__content .glass-widget { overflow: hidden; }
+
+/* Shared edge-aligned layout: the initial animation originates at the chosen edge. */
+.desktop-widget-canvas[data-widget-side] { overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; }
+.desktop-widget-canvas[data-widget-side] .desktop-widget-canvas__item { animation: widget-edge-arrive .25s ease-out both; }
+.desktop-widget-canvas[data-widget-side="right"] { --widget-entry-offset: 28px; }
+.desktop-widget-canvas[data-widget-side="left"] { --widget-entry-offset: -28px; }
+@keyframes widget-edge-arrive { from { transform: translateX(var(--widget-entry-offset)); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@media(prefers-reduced-motion: reduce) { .desktop-widget-canvas[data-widget-side] .desktop-widget-canvas__item { animation: none; } }
+.desktop-widget-canvas[data-widget-design="vista"] .desktop-widget-canvas__item { border-radius: 4px; }
+.desktop-widget-canvas[data-widget-design="vista"] .desktop-widget-canvas__content { border: 1px solid rgba(255,255,255,.42); border-radius: 4px; background: linear-gradient(160deg,rgba(29,64,83,.86),rgba(10,20,30,.95)); }
+.desktop-widget-canvas[data-widget-design="vista"] .glass-widget { background: transparent; border-radius: 4px; color: white; }
+.desktop-widget-canvas[data-widget-design="vista"] .glass-widget__ambient { display: none; }
+.desktop-widget-canvas[data-widget-design="vista"] .desktop-widget-canvas__handle { background: linear-gradient(#688698,#274350); border-radius: 4px 4px 0 0; }
