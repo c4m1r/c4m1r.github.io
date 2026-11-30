@@ -97,6 +97,7 @@ export interface RssRefreshMetadata {
   lastSuccessAt: number;
   succeededSources: number;
   failedSources: number;
+  failures: Array<{ url: string; title: string; reason: string }>;
 }
 
 const EMPTY_RSS_REFRESH_META: RssRefreshMetadata = {
@@ -105,6 +106,7 @@ const EMPTY_RSS_REFRESH_META: RssRefreshMetadata = {
   lastSuccessAt: 0,
   succeededSources: 0,
   failedSources: 0,
+  failures: [],
 };
 
 export function getRssRefreshMetadata(): RssRefreshMetadata {
@@ -119,6 +121,7 @@ export function getRssRefreshMetadata(): RssRefreshMetadata {
       lastSuccessAt: Number.isFinite(parsed.lastSuccessAt) ? Number(parsed.lastSuccessAt) : 0,
       succeededSources: Number.isFinite(parsed.succeededSources) ? Number(parsed.succeededSources) : 0,
       failedSources: Number.isFinite(parsed.failedSources) ? Number(parsed.failedSources) : 0,
+      failures: Array.isArray(parsed.failures) ? parsed.failures.filter((entry) => entry && typeof entry.url === 'string' && typeof entry.title === 'string' && typeof entry.reason === 'string') : [],
     };
   } catch {
     return EMPTY_RSS_REFRESH_META;
@@ -131,7 +134,17 @@ function saveRssRefreshMetadata(metadata: RssRefreshMetadata): void {
 }
 const RSS_CACHE_TTL_MS = 15 * 60 * 1000;
 const RSS_PARTIAL_RETRY_MS = 2 * 60 * 1000;
-const RSS_REQUEST_TIMEOUT_MS = 7000;
+const RSS_REQUEST_TIMEOUT_MS = 10000;
+
+async function fetchTextWithTimeout(url: string): Promise<string> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), RSS_REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.text();
+  } finally { clearTimeout(timeout); }
+}
 
 async function fetchJsonWithTimeout<T>(url: string): Promise<{ response: Response; data: T | null }> {
   const controller = new AbortController();
@@ -287,12 +300,18 @@ function cleanHtml(html: string): string {
 }
 
 export async function fetchFeedArticles(source: RssSource): Promise<RssArticle[] | null> {
+  return (await fetchFeedResult(source)).articles;
+}
+
+async function fetchFeedResult(source: RssSource): Promise<{ articles: RssArticle[] | null; reason: string }> {
   // null = transport/parser failure; [] = a valid feed with no current entries.
+  const attempts: string[] = [];
+  const message = (error: unknown) => error instanceof Error ? (error.name === 'AbortError' ? 'timeout' : error.message) : String(error);
   try {
     const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(source.url)}`;
     const { response, data } = await fetchJsonWithTimeout<Rss2JsonPayload>(apiUrl);
     if (response.ok && data?.status === 'ok' && Array.isArray(data.items)) {
-      return data.items.map((item) => {
+      const articles = data.items.map((item) => {
         const rawContent = item.content || item.content_encoded || item['content:encoded'] || item.description || '';
         const rawDescription = item.description || rawContent;
         const image = item.thumbnail || item.enclosure?.link || extractImage(rawContent) || extractImage(rawDescription);
@@ -311,21 +330,19 @@ export async function fetchFeedArticles(source: RssSource): Promise<RssArticle[]
           content: typeof rawContent === 'string' ? rawContent : '',
         };
       });
+      return { articles, reason: '' };
     }
-  } catch {
-    // Continue to the XML proxy.
+    attempts.push(`RSS2JSON: ${response.ok ? 'invalid feed response' : 'HTTP '+response.status}`);
+  } catch (error) {
+    attempts.push(`RSS2JSON: ${message(error)}`);
   }
 
-  try {
-    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(source.url)}`;
-    const { response, data } = await fetchJsonWithTimeout<AllOriginsPayload>(proxyUrl);
-    if (!response.ok || typeof data?.contents !== 'string' || !data.contents.trim()) return null;
-
-    const xml = new DOMParser().parseFromString(data.contents, 'text/xml');
-    if (xml.querySelector('parsererror')) return null;
+  const parseXml = (raw: string): RssArticle[] => {
+    const xml = new DOMParser().parseFromString(raw, 'text/xml');
+    if (xml.querySelector('parsererror')) throw new Error('invalid XML');
     const rootName = xml.documentElement?.localName?.toLowerCase() ?? '';
     const isFeedDocument = rootName === 'rss' || rootName === 'feed' || rootName === 'rdf' || Boolean(xml.querySelector('channel'));
-    if (!isFeedDocument) return null;
+    if (!isFeedDocument) throw new Error('not an RSS/Atom document');
 
     const items = Array.from(xml.querySelectorAll('item, entry'));
     return items.map((element) => {
@@ -371,9 +388,23 @@ export async function fetchFeedArticles(source: RssSource): Promise<RssArticle[]
         content: fullContent || rawDescription,
       };
     });
-  } catch {
-    return null;
+  };
+  // Prefer direct CORS-enabled feeds where available, then independent XML proxy paths.
+  const directUrl = source.url.replace(/^http:/i, 'https:');
+  const routes: Array<[string, () => Promise<string>]> = [
+    ['Direct HTTPS', () => fetchTextWithTimeout(directUrl)],
+    ['AllOrigins JSON', async () => {
+      const { response, data } = await fetchJsonWithTimeout<AllOriginsPayload>(`https://api.allorigins.win/get?url=${encodeURIComponent(source.url)}`);
+      if (!response.ok || typeof data?.contents !== 'string' || !data.contents.trim()) throw new Error(response.ok ? 'empty response' : `HTTP ${response.status}`);
+      return data.contents;
+    }],
+    ['CORS proxy', () => fetchTextWithTimeout(`https://corsproxy.io/?url=${encodeURIComponent(directUrl)}`)],
+  ];
+  for (const [label, load] of routes) {
+    try { return { articles: parseXml(await load()), reason: '' }; }
+    catch (error) { attempts.push(`${label}: ${message(error)}`); }
   }
+  return { articles: null, reason: attempts.join(' · ') };
 }
 
 function canonicalArticleLink(value: string): string {
@@ -466,11 +497,19 @@ export async function getCachedArticlesFromDatabase(category?: string): Promise<
   }
 }
 
-export async function fetchAllRssFeeds(forceRefresh = false): Promise<RssArticle[]> {
+let activeRefresh: Promise<RssArticle[]> | null = null;
+
+export function fetchAllRssFeeds(forceRefresh = false): Promise<RssArticle[]> {
+  if (activeRefresh) return activeRefresh;
+  activeRefresh = refreshRssFeeds(forceRefresh).finally(() => { activeRefresh = null; });
+  return activeRefresh;
+}
+
+async function refreshRssFeeds(forceRefresh: boolean): Promise<RssArticle[]> {
   const sources = getRssSources().filter((source) => source.enabled);
   if (!sources.length) {
     const previous = getRssRefreshMetadata();
-    saveRssRefreshMetadata({ ...previous, status: 'disabled', lastAttemptAt: Date.now(), succeededSources: 0, failedSources: 0 });
+    saveRssRefreshMetadata({ ...previous, status: 'disabled', lastAttemptAt: Date.now(), succeededSources: 0, failedSources: 0, failures: [] });
     return [];
   }
 
@@ -490,24 +529,35 @@ export async function fetchAllRssFeeds(forceRefresh = false): Promise<RssArticle
     lastAttemptAt: Date.now(),
     succeededSources: 0,
     failedSources: 0,
+    failures: [],
   });
 
   let succeeded = 0;
-  const chunkSize = 10;
+  const failures: RssRefreshMetadata['failures'] = [];
+  const chunkSize = 4;
   for (let i = 0; i < sources.length; i += chunkSize) {
     const chunk = sources.slice(i, i + chunkSize);
     const results = await Promise.allSettled(chunk.map(async (source) => ({
       source,
-      articles: await fetchFeedArticles(source),
+      result: await fetchFeedResult(source),
     })));
 
-    for (const result of results) {
-      if (result.status !== 'fulfilled' || result.value.articles === null) continue;
+    for (const [index, result] of results.entries()) {
+      const source = chunk[index];
+      if (result.status !== 'fulfilled') {
+        failures.push({ url: source.url, title: source.title, reason: String(result.reason) });
+        continue;
+      }
+      const { articles, reason } = result.value.result;
+      if (articles === null) {
+        failures.push({ url: source.url, title: source.title, reason });
+        continue;
+      }
       try {
-        await saveArticlesToDatabase(result.value.articles);
+        await saveArticlesToDatabase(articles);
         succeeded += 1;
       } catch {
-        // Preserve the last good cache if IndexedDB replacement fails.
+        failures.push({ url: source.url, title: source.title, reason: 'IndexedDB cache write failed' });
       }
     }
   }
@@ -525,6 +575,7 @@ export async function fetchAllRssFeeds(forceRefresh = false): Promise<RssArticle
     lastSuccessAt,
     succeededSources: succeeded,
     failedSources: failed,
+    failures,
   });
 
   if (typeof localStorage !== 'undefined') {

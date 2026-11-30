@@ -101,6 +101,22 @@ export function NewsRssFeedWindow() {
   const [articleFetchFailed, setArticleFetchFailed] = useState(false);
   const activeArticleId = useRef<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [columns, setColumns] = useState(() => {
+    try { const saved = Number(localStorage.getItem('webos_rss_columns_v1') ?? '3'); return Number.isInteger(saved) && saved >= 1 && saved <= 6 ? saved : 3; } catch { return 3; }
+  });
+  const [draftColumns, setDraftColumns] = useState(columns);
+  const feedRef = useRef<HTMLDivElement | null>(null);
+  const [feedWidth, setFeedWidth] = useState(0);
+  useEffect(() => {
+    const element = feedRef.current;
+    if (!element) return;
+    const update = () => setFeedWidth(element.clientWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const effectiveColumns = feedWidth > 0 ? Math.min(columns, Math.max(1, Math.floor((feedWidth + 12) / 172))) : columns;
   const [settingsText, setSettingsText] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [refreshMeta, setRefreshMeta] = useState<RssRefreshMetadata>(() => getRssRefreshMetadata());
@@ -190,11 +206,20 @@ export function NewsRssFeedWindow() {
     }
   };
   const handleOpenSettings = () => {
+    setDraftColumns(columns);
     setSettingsText(formatSourcesToText(getRssSources()));
     setShowSettings(true);
   };
   const handleSaveSettings = async () => {
-    saveRssSources(parseRawTextSources(settingsText));
+    setColumns(draftColumns);
+    try { localStorage.setItem('webos_rss_columns_v1', String(draftColumns)); } catch { /* storage unavailable */ }
+    const previous = getRssSources();
+    if (settingsText === formatSourcesToText(previous)) { setShowSettings(false); return; }
+    const parsed = parseRawTextSources(settingsText).map(source => {
+      const existing = previous.find(item => item.url === source.url);
+      return existing ? { ...existing, category: source.category } : source;
+    });
+    saveRssSources(parsed);
     setShowSettings(false);
     activeArticleId.current = null;
     setSelectedArticle(null);
@@ -206,6 +231,9 @@ export function NewsRssFeedWindow() {
       id: `src_${idx}_${encodeURIComponent(source.url.slice(-15))}`,
       url: source.url, category: source.category, title: source.title, enabled: true,
     }));
+    setColumns(3);
+    setDraftColumns(3);
+    try { localStorage.setItem('webos_rss_columns_v1', '3'); } catch { /* storage unavailable */ }
     saveRssSources(initial);
     setSettingsText(formatSourcesToText(initial));
     setShowSettings(false);
@@ -239,7 +267,7 @@ export function NewsRssFeedWindow() {
         </div>
       </header>
 
-      <div className="flex-1 min-h-0 flex relative">
+      <div ref={feedRef} className="flex-1 min-h-0 flex relative">
         <aside className={`absolute left-0 top-0 bottom-0 z-10 w-52 bg-gray-900 border-r border-gray-700/70 shadow-2xl transition-transform duration-200 ${showCategories ? 'translate-x-0' : '-translate-x-full'}`}>
           <div className="px-3 py-3 border-b border-gray-700/70 flex items-center justify-between">
             <span className="text-xs font-bold text-gray-200">{isRu ? 'Категории' : 'Categories'}</span>
@@ -256,7 +284,7 @@ export function NewsRssFeedWindow() {
         </aside>
 
         <main className="flex-1 min-w-0 overflow-y-auto p-3 sm:p-4">
-          {errorMsg && <div className="mb-3 p-3 bg-amber-950/50 border border-amber-700/50 rounded-lg text-amber-200 text-xs">{errorMsg}</div>}
+          {errorMsg && <div className="mb-3 p-3 bg-amber-950/50 border border-amber-700/50 rounded-lg text-amber-200 text-xs">{errorMsg}{refreshMeta.failures.length > 0 && <details className="mt-2"><summary className="cursor-pointer">{isRu ? "Сбойные источники и причины" : "Failed sources and reasons"}</summary><ul className="mt-2 space-y-2">{refreshMeta.failures.map((failure, index) => <li key={`${failure.url}:${index}`} className="break-all"><strong>{failure.title}</strong><p>{failure.url}</p><p className="opacity-80">{failure.reason}</p></li>)}</ul></details>}</div>}
           {selectedArticle ? (
             <article className="w-full max-w-none">
               <div className="sticky top-0 z-10 -mx-1 px-1 py-2 mb-3 bg-gray-950/90 backdrop-blur flex items-center justify-between border-b border-gray-800">
@@ -274,17 +302,17 @@ export function NewsRssFeedWindow() {
           ) : (
             <>
               {filteredArticles.length === 0 && !loading && <div className="h-64 flex flex-col items-center justify-center text-gray-400 text-sm gap-3"><Globe size={34} className="opacity-40"/><p>{isRu ? 'Нет новостей в выбранной категории' : 'No articles in this category'}</p><button type="button" onClick={() => loadArticles(true)} className="px-3 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-xs text-blue-300">{isRu ? 'Обновить каналы' : 'Refresh feeds'}</button></div>}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${effectiveColumns}, minmax(0, 1fr))` }}>
                 {filteredArticles.map((article) => (
-                  <article key={article.id} className="bg-gray-900/80 hover:bg-gray-900 border border-gray-800 hover:border-gray-700 rounded-xl overflow-hidden flex flex-col transition-colors">
+                  <article key={article.id} className="min-w-0 bg-gray-900/80 hover:bg-gray-900 border border-gray-800 hover:border-gray-700 rounded-xl overflow-hidden flex flex-col transition-colors">
                     {article.imageUrl && <img src={article.imageUrl} alt="" className="w-full h-36 object-cover bg-gray-800" onError={(e) => { e.currentTarget.style.display = 'none'; }}/>}
                     <div className="p-3 flex-1 flex flex-col">
-                      <div className="flex items-center gap-2 mb-2 min-w-0"><span className="px-2 py-1 rounded-md text-[10px] font-semibold bg-blue-500/15 text-blue-300 shrink-0">#{article.category}</span><span className="text-[10px] text-gray-500 truncate">{article.sourceTitle}</span><span className="text-[10px] text-gray-500 ml-auto shrink-0">{formatRelativeTime(article.pubDate, isRu)}</span></div>
+                      <div className="flex flex-wrap items-center gap-2 mb-2 min-w-0"><span className="px-2 py-1 rounded-md text-[10px] font-semibold bg-blue-500/15 text-blue-300 shrink-0">#{article.category}</span><span className="text-[10px] text-gray-500 truncate">{article.sourceTitle}</span><span className="text-[10px] text-gray-500 ml-auto shrink-0">{formatRelativeTime(article.pubDate, isRu)}</span></div>
                       <h2 className="text-sm font-bold text-gray-100 leading-snug line-clamp-3">{article.title}</h2>
                       <p className="text-xs text-gray-400 line-clamp-3 mt-2 leading-relaxed">{article.description}</p>
-                      <div className="mt-auto pt-3 flex items-center justify-between gap-2">
+                      <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[10px] text-gray-600">{Number.isFinite(new Date(article.pubDate).getTime()) && new Date(article.pubDate).getTime() > 0 ? new Date(article.pubDate).toLocaleDateString(isRu ? 'ru-RU' : 'en-US') : (isRu ? 'Дата не указана' : 'Date unavailable')}</span>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                           <button type="button" onClick={() => openArticle(article)} className="flex items-center gap-1 text-xs font-semibold text-blue-300 hover:text-blue-200"><BookOpen size={13}/>{isRu ? 'Подробнее' : 'Details'}</button>
                           <a href={article.link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[11px] text-gray-400 hover:text-white"><ExternalLink size={12}/>{isRu ? 'Оригинал' : 'Original'}</a>
                         </div>
@@ -301,7 +329,7 @@ export function NewsRssFeedWindow() {
       {showSettings && <div className="absolute inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div className="bg-gray-900 border border-gray-700 rounded-xl w-full max-w-xl max-h-[90%] flex flex-col shadow-2xl overflow-hidden">
           <header className="px-4 py-3 border-b border-gray-700 flex items-center justify-between"><div><h3 className="font-bold text-sm">{isRu ? 'Настройки источников RSS' : 'RSS Source Settings'}</h3><p className="text-[11px] text-gray-400">{isRu ? 'Категории задаются строкой #Категория перед URL' : 'Use #Category lines before feed URLs'}</p></div><button type="button" onClick={() => setShowSettings(false)} className="p-1 text-gray-400 hover:text-white"><X size={16}/></button></header>
-          <div className="p-4 flex-1 min-h-0 flex flex-col"><label className="text-xs text-gray-300 font-medium mb-2">{isRu ? 'Список источников:' : 'Feed sources:'}</label><textarea value={settingsText} onChange={(e) => setSettingsText(e.target.value)} className="w-full flex-1 min-h-52 p-3 font-mono text-xs bg-gray-950 border border-gray-700 rounded-lg text-gray-200 focus:outline-none focus:border-blue-500 resize-none leading-relaxed" placeholder="#Игры&#10;https://rss.stopgame.ru/rss_news.xml"/></div>
+          <div className="p-4 flex-1 min-h-0 flex flex-col overflow-y-auto"><label className="mb-3 block text-xs text-gray-300"><span className="flex justify-between"><span>{isRu ? "Количество столбцов" : "Number of columns"}</span><strong>{draftColumns}</strong></span><input type="range" min={1} max={6} step={1} value={draftColumns} onChange={(event) => setDraftColumns(Number(event.target.value))} className="w-full mt-2 accent-blue-500" /><span className="flex justify-between text-gray-500"><span>1</span><span>6</span></span><span className="block mt-1 text-gray-400">{isRu ? "В узком окне количество уменьшается автоматически." : "Narrow windows automatically use fewer columns."}</span></label><label className="text-xs text-gray-300 font-medium mb-2">{isRu ? 'Список источников:' : 'Feed sources:'}</label><textarea value={settingsText} onChange={(e) => setSettingsText(e.target.value)} className="w-full flex-1 min-h-32 p-3 font-mono text-xs bg-gray-950 border border-gray-700 rounded-lg text-gray-200 focus:outline-none focus:border-blue-500 resize-none leading-relaxed" placeholder="#Игры&#10;https://rss.stopgame.ru/rss_news.xml"/></div>
           <footer className="px-4 py-3 bg-gray-950 border-t border-gray-700 flex items-center justify-between"><button type="button" onClick={handleResetSettings} className="px-3 py-2 rounded text-xs text-gray-400 hover:text-white hover:bg-gray-800">{isRu ? 'Сбросить' : 'Reset'}</button><div className="flex gap-2"><button type="button" onClick={() => setShowSettings(false)} className="px-3 py-2 rounded text-xs bg-gray-800 text-gray-200">{isRu ? 'Отмена' : 'Cancel'}</button><button type="button" onClick={handleSaveSettings} className="px-3 py-2 rounded text-xs bg-blue-600 hover:bg-blue-500 text-white font-medium flex items-center gap-1.5"><Check size={13}/>{isRu ? 'Сохранить и обновить' : 'Save & Refresh'}</button></div></footer>
         </div>
       </div>}
