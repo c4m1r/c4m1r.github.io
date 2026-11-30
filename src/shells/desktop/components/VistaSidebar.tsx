@@ -17,7 +17,7 @@ function polar(angleDeg: number, radius: number): [number, number] {
   return [64 + radius * Math.cos(rad), 64 + radius * Math.sin(rad)];
 }
 
-function AnalogClock({ time }: { time: Date }) {
+export function AnalogClock({ time }: { time: Date }) {
   const seconds = time.getSeconds();
   const minutes = time.getMinutes() + seconds / 60;
   const hours = (time.getHours() % 12) + minutes / 60;
@@ -85,7 +85,7 @@ function CalendarGadget({ time, language, onOpen }: { time: Date; language: stri
   );
 }
 
-function Gauge({ value, label }: { value: number; label: string }) {
+export function Gauge({ value, label }: { value: number; label: string }) {
   const angle = -120 + Math.max(0, Math.min(100, value)) * 2.4;
   const [x, y] = polar(angle, 30);
   return (

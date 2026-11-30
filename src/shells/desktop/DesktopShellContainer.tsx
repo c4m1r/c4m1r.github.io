@@ -80,10 +80,9 @@ import { AppleNotificationCenter } from './components/AppleNotificationCenter';
 import { AppleSpotlight } from './components/AppleSpotlight';
 import { AppleDesktopWidgets, type AppleWidgetVisibility } from './components/AppleDesktopWidgets';
 import { WebosDesktopWidgets } from '../../system/widgets/components/WebosDesktopWidgets';
-import { DEFAULT_WIDGETS_VISIBILITY, WEBOS_DEFAULT_WIDGETS_VISIBILITY, WIDGETS_STORAGE_KEY, getStoredWidgetsVisibility, saveStoredWidgetsVisibility, type DesktopWidgetsVisibility } from '../../system/widgets/types';
+import { WIDGETS_STORAGE_KEY, getSharedWidgetVisibility, getWidgetAppearance, saveWidgetAppearance, saveStoredWidgetsVisibility, type DesktopWidgetsVisibility, type WidgetAppearance } from '../../system/widgets/types';
 import { AppleLockScreen } from './components/AppleLockScreen';
 import { AppleWidgetGallery } from './components/AppleWidgetGallery';
-import { VistaSidebar } from './components/VistaSidebar';
 import { vistaText } from '../../i18n/vistaStrings';
 import { IosAssistiveTouch } from './components/IosAssistiveTouch';
 import { AppleDesktopViewOptions } from './components/AppleDesktopViewOptions';
@@ -177,16 +176,6 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
   const [showSpotlight, setShowSpotlight] = useState(false);
   const [showAppleLockScreen, setShowAppleLockScreen] = useState(false);
   const [showAppleWidgetGallery, setShowAppleWidgetGallery] = useState(false);
-  // Vista shows the Sidebar by default; the older widget set is the alternative skin picked in the gadget gallery.
-  const [vistaSidebarSkin, setVistaSidebarSkin] = useState<boolean>(() => {
-    try { return localStorage.getItem('vista-sidebar-skin') !== 'alternative'; } catch { return true; }
-  });
-  const toggleVistaSidebarSkin = useCallback(() => {
-    setVistaSidebarSkin((current) => {
-      try { localStorage.setItem('vista-sidebar-skin', current ? 'alternative' : 'sidebar'); } catch { /* keep the session choice */ }
-      return !current;
-    });
-  }, []);
   const [macDockMagnificationEnabled, setMacDockMagnificationEnabled] = useState(() => {
     if (typeof window === 'undefined') return true;
     return localStorage.getItem('macos-dock-magnification-enabled') !== 'false';
@@ -252,22 +241,14 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
       return saved ? { clock: false, battery: false, calendar: false, ...JSON.parse(saved) } : { clock: false, battery: false, calendar: false };
     } catch { return { clock: false, battery: false, calendar: false }; }
   });
-  const [webosWidgetVisibility, setWebosWidgetVisibility] = useState<DesktopWidgetsVisibility>(() => {
-    const isWebOS = theme === 'webos';
-    const storageKey = isWebOS ? WIDGETS_STORAGE_KEY : `${WIDGETS_STORAGE_KEY}_${theme}`;
-    return getStoredWidgetsVisibility(
-      storageKey,
-      isWebOS ? WEBOS_DEFAULT_WIDGETS_VISIBILITY : DEFAULT_WIDGETS_VISIBILITY,
-    );
-  });
-
+  const [webosWidgetVisibility, setWebosWidgetVisibility] = useState<DesktopWidgetsVisibility>(() => getSharedWidgetVisibility(theme));
+  const [widgetAppearance, setWidgetAppearance] = useState<WidgetAppearance>(() => getWidgetAppearance(theme));
   useEffect(() => {
-    const isWebOS = theme === 'webos';
-    const storageKey = isWebOS ? WIDGETS_STORAGE_KEY : `${WIDGETS_STORAGE_KEY}_${theme}`;
-    setWebosWidgetVisibility(getStoredWidgetsVisibility(
-      storageKey,
-      isWebOS ? WEBOS_DEFAULT_WIDGETS_VISIBILITY : DEFAULT_WIDGETS_VISIBILITY,
-    ));
+    setWebosWidgetVisibility(getSharedWidgetVisibility(theme));
+    setWidgetAppearance(getWidgetAppearance(theme));
+    const sync = () => setWebosWidgetVisibility(getSharedWidgetVisibility(theme));
+    window.addEventListener('desktop-widgets-visibility-changed', sync);
+    return () => window.removeEventListener('desktop-widgets-visibility-changed', sync);
   }, [theme]);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
@@ -1174,6 +1155,11 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
     });
   }, [openWindow, themeAssets.folderIcon, fallbackAssets.folderIcon]);
 
+  const openWidgetGallery = useCallback(() => {
+    if (theme === 'webos') { setShowAppleWidgetGallery(true); return; }
+    openWindow({ id: 'app:widget-gallery', title: language === 'ru' ? 'Виджеты' : 'Widgets', icon: themeAssets.controlPanelIcon, width: Math.min(560, window.innerWidth - 24), height: Math.min(620, window.innerHeight - 80), resizable: true, content: null });
+  }, [theme, language, themeAssets.controlPanelIcon, openWindow]);
+
   const launchApp = useCallback((appId: string) => {
     const config = resolveAppWindowConfig(
       appRegistry,
@@ -1203,7 +1189,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
           recordRecentApp('network-neighborhood');
           break;
         case 'widget-gallery':
-          setShowAppleWidgetGallery(true);
+          openWidgetGallery();
           break;
         case 'games-folder':
           openExplorerWindow('C:\\Users\\C4m1r\\Desktop\\Игры');
@@ -1283,6 +1269,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
     openGamesFolder,
     openDoomVariant,
     recordRecentApp,
+    openWidgetGallery,
   ]);
 
   useEffect(() => {
@@ -1290,7 +1277,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
       const appId = (event as CustomEvent<{ appId?: string }>).detail?.appId;
       if (appId) launchApp(appId);
     };
-    const handleOpenWidgetGallery = () => setShowAppleWidgetGallery(true);
+    const handleOpenWidgetGallery = openWidgetGallery;
     const handleOpenExplorerPath = (event: Event) => {
       const path = (event as CustomEvent<{ path?: string }>).detail?.path;
       if (path) openExplorerWindow(path);
@@ -1303,7 +1290,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
       window.removeEventListener('desktop:open-widget-gallery', handleOpenWidgetGallery);
       window.removeEventListener('explorer:open-path', handleOpenExplorerPath);
     };
-  }, [launchApp, openExplorerWindow]);
+  }, [launchApp, openExplorerWindow, openWidgetGallery]);
 
   useEffect(() => {
     if (themeKey !== 'macos-26') return;
@@ -1507,6 +1494,47 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
     onOpenAbout: () => launchApp('about'),
   });
 
+  const renderWidgetGallery = () => (
+    <AppleWidgetGallery
+        themeKey={themeKey}
+        open={true}
+        embedded={themeKey !== 'webos'}
+        visibility={appleWidgetVisibility}
+        webosVisibility={webosWidgetVisibility}
+        appearance={widgetAppearance}
+        onAppearanceChange={(value) => { setWidgetAppearance(value); saveWidgetAppearance(themeKey, value); }}
+        classicWinampOpen={windows.some((managedWindow) => managedWindow.id === 'app:winamp')}
+        onToggleClassicWinamp={() => {
+          if (windows.some((managedWindow) => managedWindow.id === 'app:winamp')) closeWindow('app:winamp');
+          else launchApp('winamp');
+        }}
+        onClose={() => { setShowAppleWidgetGallery(false); closeWindow('app:widget-gallery'); }}
+        onToggle={(key) => {
+          if (themeKey === 'webos' || themeKey === 'vista') {
+            setWebosWidgetVisibility((current) => {
+              const next = { ...current, [key]: !current[key as keyof DesktopWidgetsVisibility] };
+              saveStoredWidgetsVisibility(next, themeKey === 'webos' ? WIDGETS_STORAGE_KEY : `${WIDGETS_STORAGE_KEY}_${themeKey}`);
+              return next;
+            });
+            return;
+          }
+          setAppleWidgetVisibility((current) => {
+            const next = { ...current, [key]: !current[key] };
+            localStorage.setItem('desktop-apple-widget-visibility-v2', JSON.stringify(next));
+            return next;
+          });
+        }}
+        onPresetChange={(key, presetId) => {
+          const widgetId = (themeKey === 'webos' || themeKey === 'vista')
+            ? (key === 'clock' ? 'clockCalendar' : key)
+            : (key === 'clock' || key === 'calendar') && appleWidgetVisibility.clock && appleWidgetVisibility.calendar
+              ? 'clockCalendar'
+              : key;
+          window.dispatchEvent(new CustomEvent('desktop-widget-preset-change', { detail: { widgetId, presetId } }));
+        }}
+      />
+  );
+
   return (
     <div
       ref={desktopRef}
@@ -1606,7 +1634,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
               },
               {
                 label: macEditWidgetsLabels[language] ?? macEditWidgetsLabels.en,
-                onClick: () => setShowAppleWidgetGallery(true),
+                onClick: openWidgetGallery,
               },
             ]
           : [
@@ -1634,16 +1662,16 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
                 ]
               },
               { separator: true },
-              ...(themeKey === 'win7'
+              ...(themeKey === 'win7' || themeKey === 'vista'
                 ? [{
                     label: windowsGadgetsLabels[language] ?? windowsGadgetsLabels.en,
-                    onClick: () => setShowAppleWidgetGallery(true),
+                    onClick: openWidgetGallery,
                   }]
                 : themeKey.startsWith('win')
                   ? []
                   : [{
                       label: widgetEntryLabels[language] ?? widgetEntryLabels.en,
-                      onClick: () => setShowAppleWidgetGallery(true),
+                      onClick: openWidgetGallery,
                     }]),
               { label: 'Properties' },
             ];
@@ -1754,43 +1782,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
         onOpenHelp={() => launchApp('help')}
       />
 
-      <AppleWidgetGallery
-        themeKey={themeKey}
-        open={showAppleWidgetGallery}
-        visibility={appleWidgetVisibility}
-        webosVisibility={webosWidgetVisibility}
-        vistaSidebarSkin={vistaSidebarSkin}
-        onToggleVistaSkin={toggleVistaSidebarSkin}
-        classicWinampOpen={windows.some((managedWindow) => managedWindow.id === 'app:winamp')}
-        onToggleClassicWinamp={() => {
-          if (windows.some((managedWindow) => managedWindow.id === 'app:winamp')) closeWindow('app:winamp');
-          else launchApp('winamp');
-        }}
-        onClose={() => setShowAppleWidgetGallery(false)}
-        onToggle={(key) => {
-          if (themeKey === 'webos') {
-            setWebosWidgetVisibility((current) => {
-              const next = { ...current, [key]: !current[key as keyof DesktopWidgetsVisibility] };
-              saveStoredWidgetsVisibility(next, themeKey === 'webos' ? WIDGETS_STORAGE_KEY : `${WIDGETS_STORAGE_KEY}_${themeKey}`);
-              return next;
-            });
-            return;
-          }
-          setAppleWidgetVisibility((current) => {
-            const next = { ...current, [key]: !current[key] };
-            localStorage.setItem('desktop-apple-widget-visibility-v2', JSON.stringify(next));
-            return next;
-          });
-        }}
-        onPresetChange={(key, presetId) => {
-          const widgetId = themeKey === 'webos'
-            ? (key === 'clock' ? 'clockCalendar' : key)
-            : (key === 'clock' || key === 'calendar') && appleWidgetVisibility.clock && appleWidgetVisibility.calendar
-              ? 'clockCalendar'
-              : key;
-          window.dispatchEvent(new CustomEvent('desktop-widget-preset-change', { detail: { widgetId, presetId } }));
-        }}
-      />
+      {themeKey === 'webos' && showAppleWidgetGallery && renderWidgetGallery()}
 
       {themeKey === 'macos-26' && (
         <AppleDesktopViewOptions
@@ -1992,17 +1984,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
         themeKey={themeKey}
       />
 
-      {themeKey === 'vista' && vistaSidebarSkin && (
-        <VistaSidebar
-          time={time}
-          language={language}
-          onOpenGallery={() => setShowAppleWidgetGallery(true)}
-          onOpenNews={() => launchApp('news')}
-          onOpenCalendar={() => launchApp('calendar')}
-        />
-      )}
-
-      {themeKey !== 'webos' && !(themeKey === 'vista' && vistaSidebarSkin) && Object.values(appleWidgetVisibility).some(Boolean) && (
+      {themeKey !== 'webos' && themeKey !== 'vista' && Object.values(appleWidgetVisibility).some(Boolean) && (
         <AppleDesktopWidgets
           time={time}
           language={language}
@@ -2014,8 +1996,12 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
         />
       )}
 
-      {themeKey === 'webos' && (
+      {(themeKey === 'webos' || themeKey === 'vista') && (
         <WebosDesktopWidgets
+          key={themeKey}
+          themeKey={themeKey}
+          visibility={webosWidgetVisibility}
+          appearance={widgetAppearance}
           onOpenFeed={() => launchApp('news')}
           onOpenGalleryImage={() => launchApp('pictures')}
           onOpenCalendar={() => launchApp('calendar')}
@@ -2028,6 +2014,8 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
             key={window.id}
             id={window.id}
             title={window.title}
+            icon={window.icon}
+            resizable={window.resizable}
             initialX={window.x}
             initialY={window.y}
             width={window.width}
@@ -2044,7 +2032,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
             onDragEnd={(position) => updateWindow(window.id, position)}
             onResizeEnd={(size) => updateWindow(window.id, size)}
           >
-            {window.content}
+            {window.id === 'app:widget-gallery' ? renderWidgetGallery() : window.content}
           </Window>
         );
       })}

@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../../contexts/useApp';
+import { AnalogClock } from '../../../shells/desktop/components/VistaSidebar';
+import type { WidgetDesign } from '../types';
 import {
   ensureCalendarEvents,
   getCalendarEventsForDate,
@@ -9,7 +11,7 @@ import {
 } from '../../../apps/calendar/calendarCenter';
 import { getHolidaysForDate, getHolidayTitle, isSelectedCountryWeekend, isMakeupWorkday, NATIONAL_COUNTRIES, useLabourCountries } from '../../../apps/calendar/nationalCalendars';
 
-export function ClockCalendarWidget({ onOpenCalendar }: { onOpenCalendar?: () => void }) {
+export function ClockCalendarWidget({ onOpenCalendar, design = 'glass' }: { onOpenCalendar?: () => void; design?: WidgetDesign }) {
   const { language } = useApp();
   const [now, setNow] = useState(new Date());
   const { visibleMonth, selectedDate } = useCalendarCenter();
@@ -54,7 +56,7 @@ export function ClockCalendarWidget({ onOpenCalendar }: { onOpenCalendar?: () =>
     <div className="glass-widget p-3 flex gap-3 w-full h-full min-h-0">
       <div className="glass-widget__ambient" />
       <div className="flex flex-col items-center justify-center shrink-0 z-10">
-        <div className="relative w-24 h-24 rounded-full border-2 border-white/20 bg-black/30 shadow-inner flex items-center justify-center">
+        {design === "vista" ? <AnalogClock time={now} /> : <div className="relative w-24 h-24 rounded-full border-2 border-white/20 bg-black/30 shadow-inner flex items-center justify-center">
           {Array.from({ length: 12 }, (_, i) => (
             <div key={i} className={`absolute w-0.5 rounded-full ${i % 3 === 0 ? 'h-2 bg-white' : 'h-1 bg-white/40'}`} style={{ top: '4px', transformOrigin: '50% 44px', transform: `rotate(${i * 30}deg)` }} />
           ))}
@@ -62,7 +64,7 @@ export function ClockCalendarWidget({ onOpenCalendar }: { onOpenCalendar?: () =>
           <div className="absolute w-0.5 bg-blue-300 rounded-full z-20" style={{ height: '34px', bottom: '48px', transformOrigin: '50% 100%', transform: `rotate(${minDeg}deg)` }} />
           <div className="absolute w-[1px] bg-red-500 rounded-full z-30" style={{ height: '38px', bottom: '48px', transformOrigin: '50% 100%', transform: `rotate(${secDeg}deg)` }} />
           <div className="absolute w-2 h-2 rounded-full bg-red-500 border border-white z-40" />
-        </div>
+        </div>}
         <div className="text-[11px] font-bold mt-2 tracking-wider text-gray-200">
           {now.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })}
         </div>

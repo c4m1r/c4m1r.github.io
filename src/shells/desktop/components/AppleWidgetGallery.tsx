@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { Battery, Calendar, TrendingUp, Clock, CloudSun, Cpu, Image, MessageCircle, Music, Newspaper, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { useApp } from '../../../contexts/useApp';
 import { type AppleWidgetVisibility } from './AppleDesktopWidgets';
-import { type DesktopWidgetsVisibility } from '../../../system/widgets/types';
-import { vistaText } from '../../../i18n/vistaStrings';
+import { type DesktopWidgetsVisibility, type WidgetAppearance } from '../../../system/widgets/types';
 
 interface AppleWidgetGalleryProps {
   open: boolean;
@@ -15,9 +14,9 @@ interface AppleWidgetGalleryProps {
   themeKey: string;
   classicWinampOpen: boolean;
   onToggleClassicWinamp: () => void;
-  /** Windows Vista only: true while the Sidebar skin is active, false for the alternative widget skin. */
-  vistaSidebarSkin?: boolean;
-  onToggleVistaSkin?: () => void;
+  embedded?: boolean;
+  appearance?: WidgetAppearance;
+  onAppearanceChange?: (value: WidgetAppearance) => void;
 }
 
 const widgets: Array<{
@@ -40,8 +39,11 @@ const widgets: Array<{
   { key: 'gallery', title: 'Art Gallery', titleRu: 'Галерея', description: 'Curated artwork frame', descriptionRu: 'Рамка избранных иллюстраций', icon: Image },
 ];
 
-export function AppleWidgetGallery({ open, visibility, onClose, onToggle, onPresetChange, themeKey, webosVisibility, classicWinampOpen, onToggleClassicWinamp, vistaSidebarSkin, onToggleVistaSkin }: AppleWidgetGalleryProps) {
+export function AppleWidgetGallery({ open, visibility, onClose, onToggle, onPresetChange, themeKey, webosVisibility, classicWinampOpen, onToggleClassicWinamp, embedded = false, appearance, onAppearanceChange }: AppleWidgetGalleryProps) {
   const { language } = useApp();
+  const shared = themeKey === 'vista' || themeKey === 'webos';
+  const [tab, setTab] = useState<'widgets' | 'layout'>('widgets');
+  const ru = language === 'ru';
   const locale = ({
     en: { title: 'Desktop Widgets', done: 'Done', nightMode: 'Night mode', lightMode: 'Light mode', on: 'On', off: 'Off', size: 'View / size', compact: 'Compact', standard: 'Standard', wide: 'Wide', clockCalendar: 'Clock & calendar', combinedDescription: 'Combined time and calendar widget', widgets: [['Clock', 'Current time and date'], ['Calendar', 'Current month calendar'], ['Battery', 'Device battery status'], ['Weather', 'Current weather forecast'], ['Winamp Now Playing', 'Compact music player'], ['Quotes', 'Quotes and sayings'], ['Market Rates', 'Currency and market rates'], ['System Monitor', 'CPU, memory and disk usage'], ['News RSS', 'RSS news headlines'], ['Art Gallery', 'Selected artwork']] },
     ru: { title: 'Виджеты рабочего стола', done: 'Готово', nightMode: 'Ночной режим', lightMode: 'Дневной режим', on: 'Вкл', off: 'Выкл', size: 'Вид / размер', compact: 'Компактный', standard: 'Стандартный', wide: 'Широкий', clockCalendar: 'Часы и календарь', combinedDescription: 'Комбинированный виджет времени и календаря', widgets: [['Часы', 'Текущее время и дата'], ['Календарь', 'Календарь на текущий месяц'], ['Батарея', 'Состояние аккумулятора'], ['Погода', 'Текущий прогноз погоды'], ['Winamp — сейчас играет', 'Компактный музыкальный плеер'], ['Цитаты', 'Цитаты и высказывания'], ['Курсы валют', 'Курсы валют и рынков'], ['Монитор системы', 'Загрузка процессора, памяти и диска'], ['Новости RSS', 'Заголовки RSS-лент'], ['Галерея', 'Избранные иллюстрации']] },
@@ -104,10 +106,10 @@ export function AppleWidgetGallery({ open, visibility, onClose, onToggle, onPres
     return () => window.removeEventListener('desktop-widget-layout-updated', syncPresets);
   }, [themeKey]);
 
-  const combinedClock = themeKey === 'webos' ? Boolean(webosVisibility.clock) : visibility.clock && visibility.calendar;
+  const combinedClock = shared ? Boolean(webosVisibility.clock) : visibility.clock && visibility.calendar;
   const getPresetValue = (key: keyof AppleWidgetVisibility) => {
     const id = (key === 'clock' || key === 'calendar') && combinedClock ? 'clockCalendar' : key;
-    return selectedPresets[id] ?? (themeKey === 'webos' ? 'compact' : 'standard');
+    return selectedPresets[id] ?? (shared ? 'compact' : 'standard');
   };
   const handlePresetChange = (key: keyof AppleWidgetVisibility, presetId: string) => {
     onPresetChange?.(key, presetId);
@@ -120,7 +122,7 @@ export function AppleWidgetGallery({ open, visibility, onClose, onToggle, onPres
 
   if (!open) return null;
 
-  const osFamily = themeKey.startsWith('win')
+  const osFamily = (themeKey.startsWith('win') || themeKey === 'vista')
     ? 'windows'
     : themeKey === 'ubuntu'
       ? 'ubuntu'
@@ -133,29 +135,21 @@ export function AppleWidgetGallery({ open, visibility, onClose, onToggle, onPres
             : 'generic';
 
   return (
-    <div className={`apple-widget-gallery apple-widget-gallery--${osFamily} ${nightMode ? 'is-night' : ''}`} role="dialog" aria-label={galleryTitle}>
-      <button type="button" className="apple-widget-gallery__backdrop" aria-label={locale.done} onClick={onClose} />
+    <div className={`apple-widget-gallery apple-widget-gallery--${osFamily} ${nightMode ? 'is-night' : ''} ${embedded ? 'is-embedded' : ''}`} role={embedded ? 'region' : 'dialog'} aria-label={galleryTitle}>
+      {!embedded && <button type="button" className="apple-widget-gallery__backdrop" aria-label={locale.done} onClick={onClose} />}
       <section className="apple-widget-gallery__panel" onClick={(event) => event.stopPropagation()}>
         <header>
-          <div><strong>{galleryTitle}</strong><small>{themeKey === 'webos' ? 'WebOS' : themeKey === 'win7' ? 'Windows 7' : themeKey.startsWith('win') ? 'Windows' : themeKey.startsWith('macos') ? 'macOS' : themeKey === 'ubuntu' ? 'Ubuntu' : themeKey === 'arch' ? 'Arch Linux' : 'Linux'}</small></div>
+          <div><strong>{galleryTitle}</strong><small>{themeKey === 'webos' ? 'WebOS' : themeKey === 'vista' ? 'Windows Vista' : themeKey === 'win7' ? 'Windows 7' : themeKey.startsWith('win') ? 'Windows' : themeKey.startsWith('macos') ? 'macOS' : themeKey === 'ubuntu' ? 'Ubuntu' : themeKey === 'arch' ? 'Arch Linux' : 'Linux'}</small></div>
           <div className="apple-widget-gallery__header-actions">
             <button type="button" className="apple-widget-gallery__night-toggle" aria-label={nightMode ? locale.lightMode : locale.nightMode} aria-pressed={nightMode} onClick={toggleNightMode}>{nightMode ? <Sun size={15} /> : <Moon size={15} />}</button>
-            <button type="button" onClick={onClose}>{locale.done}</button>
+            {!embedded && <button type="button" onClick={onClose}>{locale.done}</button>}
           </div>
         </header>
-        <div className="apple-widget-gallery__list">
-          {themeKey === 'vista' && onToggleVistaSkin && (
-            <div className={`apple-widget-gallery__item ${vistaSidebarSkin ? 'is-enabled' : ''}`}>
-              <button type="button" className="apple-widget-gallery__toggle" onClick={onToggleVistaSkin} aria-pressed={Boolean(vistaSidebarSkin)}>
-                <span className="apple-widget-gallery__glyph"><Cpu size={19} strokeWidth={1.8} aria-hidden="true" /></span>
-                <span>
-                  <strong>{vistaText(language, 'sidebarToggle')}</strong>
-                  <small>{vistaText(language, 'sidebarToggleHint')}</small>
-                </span>
-                <i>{vistaSidebarSkin ? locale.on : locale.off}</i>
-              </button>
-            </div>
-          )}
+        {shared && <nav className="widget-gallery-tabs" aria-label={ru ? 'Разделы настроек' : 'Settings sections'}>
+          <button type="button" aria-pressed={tab === 'widgets'} onClick={() => setTab('widgets')}>{ru ? 'Виджеты' : 'Widgets'}</button>
+          <button type="button" aria-pressed={tab === 'layout'} onClick={() => setTab('layout')}>{ru ? 'Оформление и размещение' : 'Appearance & layout'}</button>
+        </nav>}
+        <div className="apple-widget-gallery__list" hidden={shared && tab !== 'widgets'}>
           <div className={`apple-widget-gallery__item ${classicWinampOpen ? 'is-enabled' : ''}`}>
             <button type="button" className="apple-widget-gallery__toggle" onClick={onToggleClassicWinamp} aria-pressed={classicWinampOpen}>
               <span className="apple-widget-gallery__glyph"><Music size={19} strokeWidth={1.8} aria-hidden="true" /></span>
@@ -163,18 +157,18 @@ export function AppleWidgetGallery({ open, visibility, onClose, onToggle, onPres
               <i>{classicWinampOpen ? locale.on : locale.off}</i>
             </button>
           </div>
-          {!(themeKey === 'vista' && vistaSidebarSkin) && widgets.filter((widget) => {
-            if (themeKey === 'webos') return widget.key !== 'battery' && widget.key !== 'calendar';
+          {widgets.filter((widget) => {
+            if (shared) return widget.key !== 'battery' && widget.key !== 'calendar';
             if (visibility.clock && visibility.calendar && widget.key === 'calendar') return false;
             return true;
           }).map((widget) => {
-            const isCombinedClock = widget.key === 'clock' && (themeKey === 'webos' ? Boolean(webosVisibility.clock) : visibility.clock && visibility.calendar);
-            const isEnabled = themeKey === 'webos' ? Boolean(webosVisibility[widget.key as keyof DesktopWidgetsVisibility]) : Boolean(visibility[widget.key]);
+            const isCombinedClock = widget.key === 'clock' && (shared ? Boolean(webosVisibility.clock) : visibility.clock && visibility.calendar);
+            const isEnabled = shared ? Boolean(webosVisibility[widget.key as keyof DesktopWidgetsVisibility]) : Boolean(visibility[widget.key]);
             const widgetIndex = widgets.findIndex((entry) => entry.key === widget.key);
             const displayTitle = isCombinedClock ? locale.clockCalendar : (locale.widgets[widgetIndex]?.[0] ?? widget.title);
             const displayDescription = isCombinedClock ? locale.combinedDescription : (locale.widgets[widgetIndex]?.[1] ?? widget.description);
             const toggleWidget = () => {
-              if (isCombinedClock && themeKey !== 'webos') {
+              if (isCombinedClock && !shared) {
                 onToggle('clock');
                 onToggle('calendar');
               } else {
@@ -200,6 +194,12 @@ export function AppleWidgetGallery({ open, visibility, onClose, onToggle, onPres
             );
           })}
         </div>
+        {shared && tab === 'layout' && appearance && onAppearanceChange && <div className="apple-widget-gallery__list widget-layout-settings">
+          <label>{ru ? 'Дизайн виджетов' : 'Widget design'}<select value={appearance.design} onChange={event => onAppearanceChange({...appearance, design: event.target.value === 'vista' ? 'vista' : 'glass'})}><option value="glass">WebOS</option><option value="vista">Windows Vista</option></select></label>
+          <label>{ru ? 'Край рабочего стола' : 'Desktop edge'}<select value={appearance.side} onChange={event => onAppearanceChange({...appearance, side: event.target.value === 'left' ? 'left' : 'right'})}><option value="right">{ru ? 'Справа' : 'Right'}</option><option value="left">{ru ? 'Слева' : 'Left'}</option></select></label>
+          <label>{ru ? 'Столбцы' : 'Columns'}<select value={appearance.columns} onChange={event => onAppearanceChange({...appearance, columns: event.target.value === '1' ? 1 : 2})}><option value="1">1</option><option value="2">2</option></select></label>
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('desktop-widget-repack'))}>{ru ? 'Собрать у края' : 'Pack to edge'}</button>
+        </div>}
       </section>
     </div>
   );

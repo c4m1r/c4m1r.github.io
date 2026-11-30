@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '../../../contexts/useApp';
 import { Cpu, HardDrive } from 'lucide-react';
+import { Gauge } from '../../../shells/desktop/components/VistaSidebar';
+import type { WidgetDesign } from '../types';
 
-export function SystemMonitorWidget() {
+export function SystemMonitorWidget({ design = 'glass' }: { design?: WidgetDesign }) {
   const { language } = useApp();
   const isRu = language === 'ru';
 
@@ -33,6 +35,7 @@ export function SystemMonitorWidget() {
     })
     .join(' ');
 
+  if (design === 'vista') return <div className="glass-widget vista-shared-monitor" title={isRu ? 'Демонстрационные показатели, не реальные данные устройства' : 'Simulated readings, not actual device metrics'}><div className="vista-shared-gauges"><Gauge value={cpu} label="CPU" /><Gauge value={memoryUsed / totalMemory * 100} label="RAM" /></div><small>{isRu ? 'Демонстрация' : 'Demo'} · C: {diskPct}%</small></div>;
   return (
     <div className="glass-widget p-3 flex flex-col justify-between w-full sm:w-[230px] min-h-[140px]">
       <div className="glass-widget__ambient" />
