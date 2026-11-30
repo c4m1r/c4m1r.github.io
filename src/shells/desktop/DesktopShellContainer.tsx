@@ -79,7 +79,7 @@ import { AppleMenuSurface } from './components/AppleMenuSurface';
 import { AppleNotificationCenter } from './components/AppleNotificationCenter';
 import { AppleSpotlight } from './components/AppleSpotlight';
 import { AppleDesktopWidgets, type AppleWidgetVisibility } from './components/AppleDesktopWidgets';
-import { WebosDesktopWidgets } from '../../system/widgets/components/WebosDesktopWidgets';
+import { SharedDesktopWidgets } from '../../system/widgets/components/WebosDesktopWidgets';
 import { WIDGETS_STORAGE_KEY, getSharedWidgetVisibility, getWidgetAppearance, saveWidgetAppearance, saveStoredWidgetsVisibility, type DesktopWidgetsVisibility, type WidgetAppearance } from '../../system/widgets/types';
 import { AppleLockScreen } from './components/AppleLockScreen';
 import { AppleWidgetGallery } from './components/AppleWidgetGallery';
@@ -1995,7 +1995,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
       )}
 
       {(themeKey === 'webos' || themeKey === 'vista') && (
-        <WebosDesktopWidgets
+        <SharedDesktopWidgets
           key={themeKey}
           themeKey={themeKey}
           visibility={webosWidgetVisibility}

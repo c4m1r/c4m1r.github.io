@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type PointerEvent } from 'react';
 import { packEdgeWidgets } from '../edgeLayout';
-import type { WidgetAppearance } from '../types';
+import type { WidgetAppearance, WidgetDesign } from '../types';
 
 export interface DesktopWidgetPreset {
   id: string;
@@ -15,6 +15,7 @@ export interface DesktopWidgetItem {
   content: ReactNode;
   presets: DesktopWidgetPreset[];
   defaultPreset: string;
+  design?: WidgetDesign;
 }
 
 interface Placement { x: number; y: number; preset: string; }
@@ -331,7 +332,7 @@ export function DesktopWidgetCanvas({ themeKey, items, appearance }: DesktopWidg
         // WebOS intentionally grows vertically and scrolls, so its widget height remains unconstrained.
         const height = themeKey === 'webos' || isEdgeLayout ? preset.height : Math.min(preset.height, canvasBounds?.height ?? preset.height);
         return (
-          <section key={item.id} data-widget-id={item.id} className="desktop-widget-canvas__item" style={{ left: placement.x, top: placement.y, width, height }}>
+          <section key={item.id} data-widget-id={item.id} data-widget-design={item.design ?? appearance?.design} className="desktop-widget-canvas__item" style={{ left: placement.x, top: placement.y, width, height }}>
             <div className={`desktop-widget-canvas__handle${expandedControls[item.id] ? ' is-expanded' : ''}`} role="group" aria-label={`Move ${item.title}`} tabIndex={0}
               onKeyDown={(event) => {
                 if (event.target !== event.currentTarget || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;

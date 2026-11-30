@@ -190,6 +190,7 @@ export function AppleWidgetGallery({ open, visibility, onClose, onToggle, onPres
                     <option value="wide">{locale.wide}</option>
                   </select>
                 </label>
+                {shared && appearance && onAppearanceChange && <label className="apple-widget-gallery__preset widget-design-select"><span>{ru ? "Дизайн" : "Design"}</span><select aria-label={`${displayTitle}: ${ru ? "Дизайн" : "Design"}`} value={appearance.overrides?.[widget.key as keyof DesktopWidgetsVisibility] ?? "default"} onChange={event => { const key = widget.key as keyof DesktopWidgetsVisibility; const overrides = {...appearance.overrides}; if (event.target.value === "default") delete overrides[key]; else overrides[key] = event.target.value === "vista" ? "vista" : "glass"; onAppearanceChange({...appearance, overrides}); }}><option value="default">{ru ? "По умолчанию" : "Default"}</option><option value="glass">WebOS</option><option value="vista">Vista</option></select></label>}
               </div>
             );
           })}

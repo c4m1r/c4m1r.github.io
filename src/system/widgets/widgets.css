@@ -292,11 +292,11 @@
 .desktop-widget-canvas[data-widget-side="left"] { --widget-entry-offset: -28px; }
 @keyframes widget-edge-arrive { from { transform: translateX(var(--widget-entry-offset)); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 @media(prefers-reduced-motion: reduce) { .desktop-widget-canvas[data-widget-side] .desktop-widget-canvas__item { animation: none; } }
-.desktop-widget-canvas[data-widget-design="vista"] .desktop-widget-canvas__item { border-radius: 4px; }
-.desktop-widget-canvas[data-widget-design="vista"] .desktop-widget-canvas__content { border: 1px solid rgba(255,255,255,.42); border-radius: 4px; background: linear-gradient(160deg,rgba(29,64,83,.86),rgba(10,20,30,.95)); }
-.desktop-widget-canvas[data-widget-design="vista"] .glass-widget { background: transparent; border-radius: 4px; color: white; }
-.desktop-widget-canvas[data-widget-design="vista"] .glass-widget__ambient { display: none; }
-.desktop-widget-canvas[data-widget-design="vista"] .desktop-widget-canvas__handle { background: linear-gradient(#688698,#274350); border-radius: 4px 4px 0 0; }
+.desktop-widget-canvas .desktop-widget-canvas__item[data-widget-design="vista"] { border-radius: 4px; }
+.desktop-widget-canvas__item[data-widget-design="vista"] .desktop-widget-canvas__content { border: 1px solid rgba(255,255,255,.42); border-radius: 4px; background: linear-gradient(160deg,rgba(29,64,83,.86),rgba(10,20,30,.95)); }
+.desktop-widget-canvas__item[data-widget-design="vista"] .glass-widget { background: transparent; border-radius: 4px; color: white; }
+.desktop-widget-canvas__item[data-widget-design="vista"] .glass-widget__ambient { display: none; }
+.desktop-widget-canvas__item[data-widget-design="vista"] .desktop-widget-canvas__handle { background: linear-gradient(#688698,#274350); border-radius: 4px 4px 0 0; }
 
 .apple-widget-gallery.is-embedded { position: relative !important; inset: auto !important; width: 100%; height: 100%; display: flex; align-items: stretch; justify-content: stretch; z-index: auto; background: transparent; }
 .apple-widget-gallery.is-embedded .apple-widget-gallery__panel { position: relative; inset: auto; transform: none; width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; }
@@ -311,7 +311,7 @@
 .vista-shared-monitor { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .vista-shared-gauges { display: flex; justify-content: center; gap: 6px; }
 .vista-shared-monitor small { font-size: 10px; }
-.desktop-widget-canvas[data-widget-design="vista"] .vista-gadget__clock { width: 90px; height: 90px; }
+.desktop-widget-canvas__item[data-widget-design="vista"] .vista-gadget__clock { width: 90px; height: 90px; }
 
 /* Keep the system frame authoritative while matching Vista's light control surface. */
 .os-vista .apple-widget-gallery.is-embedded .apple-widget-gallery__panel { background: #f0f4fa; color: #182838; font-family: "Segoe UI", Tahoma, sans-serif; }
@@ -326,5 +326,9 @@
 .apple-widget-gallery.is-embedded { pointer-events: auto; }
 .apple-widget-gallery.is-embedded .widget-layout-settings { display: flex; }
 .apple-widget-gallery.is-embedded .widget-layout-settings > button { min-height: 32px; display: block; color: inherit; background: transparent; text-align: center; }
-.desktop-widget-canvas[data-widget-design="vista"] [data-widget-id="clockCalendar"] .glass-widget { background: linear-gradient(135deg,#384e61,#162a38); }
-.desktop-widget-canvas[data-widget-design="vista"] [data-widget-id="news"] .glass-widget { background: linear-gradient(#213b51,#101a25); }
+.desktop-widget-canvas__item[data-widget-design="vista"][data-widget-id="clockCalendar"] .glass-widget { background: linear-gradient(135deg,#384e61,#162a38); }
+.desktop-widget-canvas__item[data-widget-design="vista"][data-widget-id="news"] .glass-widget { background: linear-gradient(#213b51,#101a25); }
+
+.apple-widget-gallery__item:has(.widget-design-select) { grid-template-columns: minmax(0,1fr) minmax(88px,104px); }
+.apple-widget-gallery__item:has(.widget-design-select) .apple-widget-gallery__toggle { grid-row: 1 / span 2; }
+.widget-design-select { grid-column: 2; }

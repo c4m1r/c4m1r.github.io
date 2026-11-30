@@ -8,7 +8,7 @@ async function load(path) {
  return import('data:text/javascript;base64,' + Buffer.from(output).toString('base64'));
 }
 const { packEdgeWidgets } = await load('../src/system/widgets/edgeLayout.ts');
-const { getWidgetAppearance, getSharedWidgetVisibility, WIDGETS_STORAGE_KEY } = await load('../src/system/widgets/types.ts');
+const { getWidgetAppearance, getSharedWidgetVisibility, getWidgetDesign, WIDGETS_STORAGE_KEY } = await load('../src/system/widgets/types.ts');
 const items = [280,420,340,280,420,280,340,280].map((width,i)=>({id:String(i),width,height:140+(i%3)*60,preset:'p'+i}));
 function verify(width, side) {
  const packed=packEdgeWidgets(items,width,2,side);
@@ -22,10 +22,12 @@ function verify(width, side) {
  return rects;
 }
 test('mixed sizes pack against either edge with no overlaps',()=>{for(const width of [1920,1280,900,700,580,360])for(const side of ['left','right'])verify(width,side);});
-test('narrow screens use one column, retaining every widget and preset',()=>{for(const side of ['left','right']){const rows=verify(320,side);assert.equal(new Set(rows.map(r=>r.x)).size,1);assert.deepEqual(rows.map(r=>r.preset),items.map(i=>i.preset));}});
+test('narrow screens use one column, retaining every widget and preset',()=>{for(const side of ['left','right']){const rows=verify(320,side);assert.equal(new Set(rows.map(r=>side==='right'?r.x+r.width:r.x)).size,1);assert.deepEqual(rows.map(r=>r.preset),items.map(i=>i.preset));}});
 test('defaults are per OS and Vista alternative selections migrate without changing WebOS',()=>{
  const data=new Map();const oldStorage=globalThis.localStorage;const oldWindow=globalThis.window;
  globalThis.window={};globalThis.localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
  try {assert.deepEqual(getWidgetAppearance('vista'),{design:'vista',side:'right',columns:1});assert.deepEqual(getWidgetAppearance('webos'),{design:'glass',side:'right',columns:2});assert.equal(getSharedWidgetVisibility('vista').news,true);assert.equal(getSharedWidgetVisibility('vista').weather,false);data.set('vista-sidebar-skin','alternative');data.set('desktop-apple-widget-visibility-v2',JSON.stringify({calendar:true,weather:true}));assert.equal(getWidgetAppearance('vista').design,'glass');assert.equal(getSharedWidgetVisibility('vista').clock,true);assert.equal(getSharedWidgetVisibility('vista').weather,true);assert.equal(getSharedWidgetVisibility('vista').news,false);assert.ok(data.has(WIDGETS_STORAGE_KEY+'_vista'));assert.equal(getSharedWidgetVisibility('webos').news,true);}
  finally{if(oldStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=oldStorage;if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;}
 });
+
+test('individual widget design can override the OS default',()=>{const appearance={design:'vista',side:'right',columns:1,overrides:{clock:'glass'}};assert.equal(getWidgetDesign(appearance,'clock'),'glass');assert.equal(getWidgetDesign(appearance,'news'),'vista');});

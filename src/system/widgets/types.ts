@@ -75,7 +75,7 @@ export const VISTA_DEFAULT_WIDGETS_VISIBILITY: DesktopWidgetsVisibility = {
 
 export type WidgetDesign = 'glass' | 'vista';
 export type WidgetSide = 'left' | 'right';
-export interface WidgetAppearance { design: WidgetDesign; side: WidgetSide; columns: 1 | 2; }
+export interface WidgetAppearance { design: WidgetDesign; side: WidgetSide; columns: 1 | 2; overrides?: Partial<Record<keyof DesktopWidgetsVisibility, WidgetDesign>>; }
 export function getWidgetAppearance(theme: string): WidgetAppearance {
   const defaults: WidgetAppearance = { design: theme === 'vista' ? 'vista' : 'glass', side: 'right', columns: theme === 'vista' ? 1 : 2 };
   try {
@@ -84,7 +84,8 @@ export function getWidgetAppearance(theme: string): WidgetAppearance {
     const saved = JSON.parse(localStorage.getItem('desktop-widget-appearance-v1:' + theme) ?? 'null');
     return { design: saved?.design === 'vista' || saved?.design === 'glass' ? saved.design : defaults.design,
       side: saved?.side === 'left' ? 'left' : 'right',
-      columns: saved?.columns === 1 || saved?.columns === 2 ? saved.columns : defaults.columns };
+      columns: saved?.columns === 1 || saved?.columns === 2 ? saved.columns : defaults.columns,
+      ...(saved?.overrides && typeof saved.overrides === 'object' ? { overrides: Object.fromEntries(Object.entries(saved.overrides).filter(([key, value]) => Object.prototype.hasOwnProperty.call(DEFAULT_WIDGETS_VISIBILITY, key) && (value === 'glass' || value === 'vista'))) } : {}) };
   } catch { return defaults; }
 }
 export function saveWidgetAppearance(theme: string, value: WidgetAppearance) {
@@ -109,4 +110,8 @@ export function getSharedWidgetVisibility(theme: string): DesktopWidgetsVisibili
     } catch { /* fall back to OS defaults */ }
   }
   return getStoredWidgetsVisibility(key, theme === 'webos' ? WEBOS_DEFAULT_WIDGETS_VISIBILITY : theme === 'vista' ? VISTA_DEFAULT_WIDGETS_VISIBILITY : DEFAULT_WIDGETS_VISIBILITY);
+}
+
+export function getWidgetDesign(appearance: WidgetAppearance, key: keyof DesktopWidgetsVisibility): WidgetDesign {
+  return appearance.overrides?.[key] ?? appearance.design;
 }
