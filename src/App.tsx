@@ -17,7 +17,7 @@ const Windows7 = lazy(() => import('./themes/win7').then((module) => ({ default:
 const WebOS = lazy(() => import('./themes/webos').then((module) => ({ default: module.WebOS })));
 
 function LazyFallback() {
-  return <div className="min-h-screen bg-background" aria-live="polite" />;
+  return <div className="min-h-screen bg-black" aria-live="polite" />;
 }
 
 /** True once the stylesheets of the current OS are in the document. */

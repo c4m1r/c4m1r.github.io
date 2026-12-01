@@ -1,0 +1,42 @@
+[
+  {
+    "file": "win8-lock.png",
+    "repository": "WINNT-Moments/Windows-Wallpaper-Archive",
+    "commit": "efd8984fa3bf936b0cb9c2ce4295dc5f939d9da1",
+    "path": "Windows 8 Lock Screen Images/img100.png",
+    "gitSha": "29c5ac4721ecc3aa0d436686317f10b2e386072c",
+    "bytes": 1515185
+  },
+  {
+    "file": "win81-lock.jpg",
+    "repository": "WINNT-Moments/Windows-Wallpaper-Archive",
+    "commit": "efd8984fa3bf936b0cb9c2ce4295dc5f939d9da1",
+    "path": "Windows 8.1 Lock Screen Images/img100.jpg",
+    "gitSha": "1e7de3954af748b4e8121f338a4916cf893b0739",
+    "bytes": 727415
+  },
+  {
+    "file": "win11-lock.jpg",
+    "repository": "bartekl1/windows-ui-assets",
+    "commit": "21970f48b8f66b4d44742cb30388c1454512d681",
+    "path": "Wallpapers/Windows 11/Lock screen/img100.jpg",
+    "gitSha": "dc573d3cb4c390d2dd22356de3ad704c9fbf1dad",
+    "bytes": 1033330
+  },
+  {
+    "file": "win11-boot.m4a",
+    "repository": "MCPlayer2015/all-windows-sounds",
+    "commit": "7f7a0402f8ebb31c9261ace76fbe644e2232a59f",
+    "path": "(2021) Windows 11/Windows Startup Sound.m4a",
+    "gitSha": "cda5448c6acde1a360a132387dd66d36215e8be2",
+    "bytes": 49383
+  },
+  {
+    "file": "win95-startup.wav",
+    "repository": "MCPlayer2015/all-windows-sounds",
+    "commit": "7f7a0402f8ebb31c9261ace76fbe644e2232a59f",
+    "path": "(1995) Windows 95/The Microsoft Sound.wav",
+    "gitSha": "0e3f936cfe33395ae458c7c77283530095cd6427",
+    "bytes": 135876
+  }
+]

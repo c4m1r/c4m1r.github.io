@@ -34,3 +34,6 @@ __pycache__/
 
 # Temporary copies of cursor sets (not for commit)
 /eat/temp/
+
+# Build-time, hash-verified optional Windows session reference media
+/public/session-assets/

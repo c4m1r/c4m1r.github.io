@@ -18,7 +18,7 @@ export function isServerSession(profile?: string | null): boolean {
 }
 export function desktopLogonPolicy(theme: string): 'webos-chime' | 'silent' | 'recorded' {
   if (theme === 'webos') return 'webos-chime';
-  // 8 and 10 shipped with startup sound disabled. 11 needs a verified native boot recording; never inherit the 7 desktop sound.
+  // 8 and 10 ship silent; 11 plays its separate boot recording at boot completion, not on desktop.
   if (['win8','win10','win11'].includes(theme)) return 'silent';
   return 'recorded';
 }

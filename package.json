@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "assets:windows-session": "node scripts/fetch-windows-session-assets.mjs",
+    "prebuild": "npm run assets:windows-session",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",

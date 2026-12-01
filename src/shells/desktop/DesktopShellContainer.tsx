@@ -60,6 +60,7 @@ import { THEME_ASSETS } from '../../themes/webos/themeAssets';
 import { THEME_STYLES } from '../../themes/webos/themeStyles';
 import { playXpClick, playWebosLogon } from '../../themes/winxp/xpSoundService';
 import { desktopLogonPolicy } from '../../themes/windowsSession/sessionModel';
+import { getActiveBootProfileId } from '../../themes/bootProfile';
 import { AsciiAurora } from '../../components/effects';
 import webosVideoWallpaper from '../../themes/webos/assets/Ascii_Blossom.mp4';
 import win2000IeDesktopIcon from '../../themes/win2000/icons/desktop/internet-explorer-32.png';
@@ -489,7 +490,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
       : 'w-16 h-16';
   const osClassName = getDesktopOsClassName(themeKey);
   const startLabel = getOsSystemLabel('startButton', t.start ?? 'Start', themeKey, language);
-  const startupSound = resolveAssetPath(themeAssets.startupSound, fallbackAssets.startupSound);
+  const startupSound = getActiveBootProfileId() === 'win95' ? '/session-assets/win95-startup.wav' : resolveAssetPath(themeAssets.startupSound, fallbackAssets.startupSound);
   const shutdownSound = resolveAssetPath(themeAssets.shutdownSound, fallbackAssets.shutdownSound);
   const logoffSound = resolveAssetPath(themeAssets.logoffSound, fallbackAssets.logoffSound);
   const uiSoundSet = themeAssets.uiSounds ?? {};

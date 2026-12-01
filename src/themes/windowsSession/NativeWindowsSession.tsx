@@ -24,9 +24,12 @@ function useSessionAppearance() {
   const server = isServerSession(profile);
   const ru = language === 'ru';
   const eightEdition = kind === 'win8' ? getSelectedEditionId(profile ?? 'win8') : '';
-  const name = profile === 'server2003' ? 'Windows Server 2003' : profile === 'server2008' ? 'Windows Server 2008' : profile === 'server2012' ? 'Windows Server 2012' : profile === 'server2016' ? 'Windows Server 2016' : profile === 'server2019' ? 'Windows Server 2019' : kind === 'vista' ? 'Windows Vista' : kind === 'win8' ? (eightEdition.includes('8.1') || eightEdition.startsWith('81') ? 'Windows 8.1' : 'Windows 8') : kind === 'win10' ? 'Windows 10' : kind === 'win11' ? 'Windows 11' : 'Windows';
+  const is81 = eightEdition.startsWith('v81-');
+  const name = profile === 'server2003' ? 'Windows Server 2003' : profile === 'server2008' ? 'Windows Server 2008' : profile === 'server2012' ? 'Windows Server 2012' : profile === 'server2016' ? 'Windows Server 2016' : profile === 'server2019' ? 'Windows Server 2019' : kind === 'vista' ? 'Windows Vista' : kind === 'win8' ? (is81 ? 'Windows 8.1' : 'Windows 8') : kind === 'win10' ? 'Windows 10' : kind === 'win11' ? 'Windows 11' : 'Windows';
   const background = kind === 'vista' ? vistaBackground : kind === 'win8' ? eightBackground : kind === 'win11' ? elevenBackground : tenBackground;
-  return { theme, language, setMode, kind, server, ru, name, background };
+  const original = kind === 'win8' && !server ? (is81 ? 'win81-lock.jpg' : 'win8-lock.png') : kind === 'win11' ? 'win11-lock.jpg' : '';
+  const backgroundImage = original ? `url(/session-assets/${original}), url(${background})` : `url(${background})`;
+  return { theme, language, setMode, kind, server, ru, name, backgroundImage };
 }
 
 function WindowsMark({ legacy = false }: { legacy?: boolean }) {
@@ -43,14 +46,21 @@ export function NativeWindowsBoot({ onComplete }: { onComplete: () => void }) {
   const { kind, name } = useSessionAppearance();
   const done = useRef(false);
   const callback = useRef(onComplete); callback.current = onComplete;
+  const complete = useRef<() => void>(() => undefined);
+  complete.current = () => {
+    if (done.current) return;
+    done.current = true;
+    if (kind === 'win11') { const audio = new Audio('/session-assets/win11-boot.m4a'); audio.volume = 0.5; void audio.play().catch(() => undefined); }
+    callback.current();
+  };
   useEffect(() => {
-    const finish = () => { if (!done.current) { done.current = true; callback.current(); } };
+    const finish = () => complete.current();
     const timer = window.setTimeout(finish, 4400);
     const key = (event: KeyboardEvent) => { if (['Enter',' ','Escape'].includes(event.key)) { event.preventDefault(); finish(); } };
     window.addEventListener('keydown', key);
     return () => { window.clearTimeout(timer); window.removeEventListener('keydown',key); };
   }, []);
-  const finish = () => { if (!done.current) { done.current = true; callback.current(); } };
+  const finish = () => complete.current();
   return <div className={`native-windows-boot native-windows-boot--${kind}`} role="status" aria-label={name} onClick={finish}>
     <div className="native-boot-logo">{kind === 'win11' ? <svg className="native-windows-mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><rect width="48" height="48"/><rect x="52" width="48" height="48"/><rect y="52" width="48" height="48"/><rect x="52" y="52" width="48" height="48"/></g></svg> : <WindowsMark legacy={kind === 'server2003'}/>}
     {kind === 'server2003' && <div className="native-server-brand"><small>Microsoft</small><strong>Windows Server 2003</strong></div>}</div>
@@ -68,7 +78,7 @@ function AccountPicture({ account, kind }: { account: SessionAccountName; kind: 
 const ACCOUNTS: SessionAccountName[] = ['User','C4m1r'];
 
 export function NativeWindowsLogin({ onLogin }: { onLogin: () => void }) {
-  const { kind, server, name, background, language, ru, setMode, theme } = useSessionAppearance();
+  const { kind, server, name, backgroundImage, language, ru, setMode, theme } = useSessionAppearance();
   const metro = kind === 'win8';
   const vista = kind === 'vista';
   const classic = kind === 'server2003';
@@ -104,11 +114,11 @@ export function NativeWindowsLogin({ onLogin }: { onLogin: () => void }) {
   </form>;
   if (classic) return <div className="native-server-classic"><section className="native-classic-dialog"><header>{locked?(ru?'Добро пожаловать в Windows':'Welcome to Windows'):(ru?'Вход в Windows':'Log On to Windows')}</header><div className="native-classic-brand"><WindowsMark legacy/><div>Microsoft<strong>Windows Server 2003</strong></div></div>
     {locked?<div className="native-classic-body"><p>{ru?'Для входа нажмите Ctrl+Alt+Delete.':'Press Ctrl+Alt+Delete to log on.'}</p><button type="button" onClick={()=>{setLocked(false);choose('User');}}>Ctrl+Alt+Delete</button></div>:<form className="native-classic-body" onSubmit={e=>{e.preventDefault();signIn(selected??'User');}}><label>{ru?'Пользователь:':'User name:'}<select value={selected??'User'} onChange={e=>choose(e.target.value as SessionAccountName)}>{ACCOUNTS.map(a=><option key={a}>{a}</option>)}</select></label><label>{ru?'Пароль:':'Password:'}<input type="password" disabled={selected!=='C4m1r'} value={password} onChange={e=>setPassword(e.target.value)}/></label><label>{ru?'Вход в:':'Log on to:'}<span>(this computer)</span></label>{error&&<p role="alert">{error}</p>}<footer><button type="submit">OK</button><button type="button" onClick={()=>setLocked(true)}>{ru?'Отмена':'Cancel'}</button><button type="button" onClick={()=>setMode('poweroff')}>{ru?'Выключить':'Shut Down...'}</button></footer></form>}</section></div>;
-  if (locked) return <div className={`native-session native-session--${kind} native-session--locked`} style={{backgroundImage: `url(${background})`}}>
+  if (locked) return <div className={`native-session native-session--${kind} native-session--locked`} style={{backgroundImage}}>
     <button type="button" className="native-lock-dismiss" onClick={()=>setLocked(false)} aria-label={server?'Ctrl+Alt+Delete':ru?'Перейти ко входу':'Open sign-in'}>
       {server?<span className="native-secure-notice">{ru?'Нажмите Ctrl+Alt+Delete для входа':'Press Ctrl+Alt+Delete to sign in'}</span>:<span className="native-lock-time"><strong>{now.toLocaleTimeString(language,{hour:'2-digit',minute:'2-digit'})}</strong><span>{now.toLocaleDateString(language,{weekday:'long',month:'long',day:'numeric'})}</span></span>}
     </button>{server&&<span className="native-session-brand">{name}</span>}</div>;
-  return <div className={`native-session native-session--${kind} native-session--signin`} style={metro?undefined:{backgroundImage:`url(${background})`}}>
+  return <div className={`native-session native-session--${kind} native-session--signin`} style={metro?undefined:{backgroundImage}}>
     <main className="native-session-center">
       {(metro||vista)&&!selected?<div className="native-account-picker">{metro&&<h1>{ru?'Выберите пользователя':'Choose a user'}</h1>}<div className="native-account-tiles">{ACCOUNTS.map(account=><button type="button" key={account} onClick={()=>{if(account==='User')signIn(account);else choose(account);}}><AccountPicture account={account} kind={kind}/><span>{account}</span></button>)}</div></div>:<div className="native-account-selected">
         {(metro||vista)&&<button type="button" className="native-account-back" aria-label={ru?'Другие пользователи':'Other users'} onClick={()=>choose(null)}><ArrowLeft size={25}/></button>}
@@ -122,7 +132,7 @@ export function NativeWindowsLogin({ onLogin }: { onLogin: () => void }) {
 }
 
 export function NativeWindowsStatus({ onComplete, mode = 'welcome' }: { onComplete:()=>void; mode?:'welcome'|'logoff'|'shutdown' }) {
-  const { kind, background, theme, ru, name, server }=useSessionAppearance();
+  const { kind, backgroundImage, theme, ru, name, server }=useSessionAppearance();
   const account=getSessionAccount();
   const callback=useRef(onComplete);callback.current=onComplete;
   useEffect(()=>{
@@ -132,5 +142,5 @@ export function NativeWindowsStatus({ onComplete, mode = 'welcome' }: { onComple
   },[theme,mode]);
   const message=mode==='welcome'?(ru?'Добро пожаловать':'Welcome'):mode==='shutdown'?(ru?'Завершение работы':'Shutting down'):(ru?'Выход из системы':'Signing out');
   if(kind==='server2003')return <div className="native-server-classic"><section className="native-classic-dialog"><header>{name}</header><div className="native-classic-body"><p>{message}...</p><progress/></div></section></div>;
-  return <div className={`native-session native-session--${kind} native-session--signin native-session--status`} style={kind==='win8'?undefined:{backgroundImage:`url(${background})`}} role="status"><main className="native-session-center"><div className="native-account-selected">{mode==='welcome'&&<AccountPicture account={account} kind={kind}/>}<div className="native-selected-details">{mode==='welcome'&&<h1>{account}</h1>}<div className="native-status-message"><Spinner/>{message}</div></div></div></main>{server&&<span className="native-session-brand">{name}</span>}</div>;
+  return <div className={`native-session native-session--${kind} native-session--signin native-session--status`} style={kind==='win8'?undefined:{backgroundImage}} role="status"><main className="native-session-center"><div className="native-account-selected">{mode==='welcome'&&<AccountPicture account={account} kind={kind}/>}<div className="native-selected-details">{mode==='welcome'&&<h1>{account}</h1>}<div className="native-status-message"><Spinner/>{message}</div></div></div></main>{server&&<span className="native-session-brand">{name}</span>}</div>;
 }
