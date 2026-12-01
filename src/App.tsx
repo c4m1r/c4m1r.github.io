@@ -8,6 +8,7 @@ import { BiosPostScreen } from './apps/bios/BiosPostScreen';
 import { PowerOffScreen } from './apps/bios/PowerOffScreen';
 import { WeatherProvider } from './contexts/WeatherContext';
 import { WeatherEffects } from './components/WeatherEffects';
+import { getActiveBootProfileId } from './themes/bootProfile';
 
 const BlogSite = lazy(() => import('./apps/BlogSite').then((module) => ({ default: module.BlogSite })));
 const Terminal = lazy(() => import('./apps/Terminal').then((module) => ({ default: module.Terminal })));
@@ -73,7 +74,7 @@ function App() {
     if (!osStylesReady) return <LazyFallback />;
     return (
       <Suspense fallback={<LazyFallback />}>
-        {theme === 'win-xp' ? <WindowsXP /> : theme === 'win7' ? <Windows7 /> : <WebOS />}
+        {theme === 'win-xp' && getActiveBootProfileId() !== 'server2003' ? <WindowsXP /> : theme === 'win7' ? <Windows7 /> : <WebOS />}
       </Suspense>
     );
   }

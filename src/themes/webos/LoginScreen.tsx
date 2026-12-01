@@ -8,6 +8,9 @@ import { AppleLoginScreen, isAppleTheme } from '../apple/AppleSessionScreens';
 import { verifyAccountPassword } from '../../domain/auth/credentials';
 import { setSessionAccount } from '../../domain/auth/session';
 import { preloadThemeAssets } from '../bootPreload';
+import { NativeWindowsLogin } from '../windowsSession/NativeWindowsSession';
+import { getActiveBootProfileId } from '../bootProfile';
+import { windowsSessionKind, usesNativeAccountScreen } from '../windowsSession/sessionModel';
 
 interface LoginScreenProps {
   onLogin: () => void;
@@ -74,6 +77,8 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
       />
     );
   }
+
+  if (usesNativeAccountScreen(windowsSessionKind(theme, getActiveBootProfileId()))) return <NativeWindowsLogin onLogin={onLogin} />;
 
   if (theme === 'win2000') {
     // The 2000 logon window takes the place of the "Please wait" window from the startup GIF:

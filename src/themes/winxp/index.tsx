@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { preloadThemeAssets } from '../bootPreload';
 import { BootScreen } from './BootScreen';
 import { LoginScreen } from './LoginScreen';
 import { WelcomeScreen } from './WelcomeScreen';
@@ -26,7 +27,7 @@ export function WindowsXP() {
   }, []);
 
   if (state === 'boot') {
-    return <BootScreen onComplete={() => setState('login')} />;
+    return <BootScreen onComplete={() => { void preloadThemeAssets('win-xp'); setState('login'); }} />;
   }
 
   if (state === 'login') {

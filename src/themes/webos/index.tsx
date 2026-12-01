@@ -3,6 +3,9 @@ import { BootScreen } from './BootScreen';
 import { LoginScreen } from './LoginScreen';
 import { WelcomeScreen } from './WelcomeScreen';
 import { VistaWelcomeScreen } from '../vista/WelcomeScreen';
+import { NativeWindowsStatus } from '../windowsSession/NativeWindowsSession';
+import { getActiveBootProfileId } from '../bootProfile';
+import { windowsSessionKind, usesNativeAccountScreen } from '../windowsSession/sessionModel';
 import { DesktopShell } from '../../shells/desktop/DesktopShell';
 import { SystemTransitionScreen } from './SystemTransitionScreen';
 import { useApp } from '../../contexts/useApp';
@@ -44,6 +47,7 @@ function SessionLoading({ onComplete }: { onComplete: () => void }) {
 export function WebOS() {
   const [state, setState] = useState<WebOSState>('boot');
   const { setMode, theme } = useApp();
+  const nativeSession = usesNativeAccountScreen(windowsSessionKind(theme, getActiveBootProfileId()));
 
   const exitToPowerOff = useCallback(() => {
     setMode('poweroff');
@@ -68,13 +72,14 @@ export function WebOS() {
     return (
       <LoginScreen
         // The webos theme keeps the XP-style welcome and Vista has its own; the other skins go straight to a preloaded desktop.
-        onLogin={() => setState(theme === 'webos' || theme === 'vista' ? 'welcome' : 'loading')}
+        onLogin={() => setState(theme === 'webos' || nativeSession ? 'welcome' : 'loading')}
       />
     );
   }
 
   if (state === 'welcome') {
     if (theme === 'vista') return <VistaWelcomeScreen onComplete={() => setState('desktop')} />;
+    if (nativeSession) return <NativeWindowsStatus onComplete={() => setState('desktop')} />;
     return <WelcomeScreen onComplete={() => setState('desktop')} />;
   }
 

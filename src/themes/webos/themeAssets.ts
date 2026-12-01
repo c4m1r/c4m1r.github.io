@@ -306,8 +306,8 @@ const vistaThemeAssets: ThemeAssets = {
   ...win7ThemeAssets,
   wallpaper: vistaWallpaper,
   startButtonIcon: vistaStartOrb,
-  // Vista's own sounds: the short logon chime plays on the desktop, the startup theme on the Welcome screen.
-  startupSound: OS_SOUNDS.vista.logon,
+  // One recorded startup chime per desktop logon; no second Welcome sound.
+  startupSound: OS_SOUNDS.vista.startup,
   shutdownSound: OS_SOUNDS.vista.shutdown,
   logoffSound: OS_SOUNDS.vista.logoff,
   uiSounds: {
@@ -327,11 +327,15 @@ export const THEME_ASSETS: Record<ThemeAssetId, ThemeAssets> = {
   // Windows 8 keeps the Windows 7 base (Aero cursors and sounds) with its own default wallpaper (daisy). Icons still come from Windows 7.
   win8: {
     ...win7ThemeAssets,
+    startupSound: '',
+    logoffSound: '',
+    shutdownSound: '',
     wallpaper: win8Wallpaper,
   },
   // Windows 10 keeps the Windows 7 base and swaps in its own system icons (eat/ reference set).
   win10: {
     ...win7ThemeAssets,
+    startupSound: '', logoffSound: '', shutdownSound: '',
     wallpaper: win10Wallpaper,
     folderIcon: WIN10_ICON_ASSETS.folderIcon,
     computerIcon: WIN10_ICON_ASSETS.computerIcon,
@@ -343,6 +347,7 @@ export const THEME_ASSETS: Record<ThemeAssetId, ThemeAssets> = {
   // Windows 11 keeps the Windows 7 base for sounds and start menu art, with its own wallpaper (default "Bloom", img0) and system icons on top.
   win11: {
     ...win7ThemeAssets,
+    startupSound: '', logoffSound: '', shutdownSound: '',
     wallpaper: win11Wallpaper,
     folderIcon: WIN11_ICON_ASSETS.folderIcon,
     computerIcon: WIN11_ICON_ASSETS.computerIcon,

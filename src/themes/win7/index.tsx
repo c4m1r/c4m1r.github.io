@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { preloadThemeAssets } from '../bootPreload';
 import { useApp } from '../../contexts/useApp';
 import { DesktopShell } from '../../shells/desktop/DesktopShell';
 import { BootScreen } from './BootScreen';
@@ -23,7 +24,7 @@ export function Windows7() {
     setState(command);
   }, []);
 
-  if (state === 'boot') return <BootScreen onComplete={() => setState('login')} />;
+  if (state === 'boot') return <BootScreen onComplete={() => { void preloadThemeAssets('win7'); setState('login'); }} />;
 
   if (state === 'login') {
     return (

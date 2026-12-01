@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import ts from 'typescript';
+const read = p=>readFile(new URL(p,import.meta.url),'utf8');
+const source=await read('../src/themes/windowsSession/sessionModel.ts');
+const model=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
+test('all Windows boot profiles select a Windows session family',()=>{for(const [theme,profile,kind] of [['win-98','win95','classic'],['win-98','win-98','classic'],['win2000','win2000','classic'],['win-xp','server2003','server2003'],['win-xp','win-xp','xp'],['vista','vista','vista'],['vista','server2008','vista'],['win7','win7','win7'],['win8','win8','win8'],['win8','server2012','win8'],['win10','win10','win10'],['win10','server2016','win10'],['win10','server2019','win10'],['win11','win11','win11']])assert.equal(model.windowsSessionKind(theme,profile),kind);});
+test('newer Windows and server 2003 do not use the XP fallback boot or account screens',()=>{for(const k of ['server2003','win8','win10','win11']){assert.ok(model.usesModernBoot(k));assert.ok(model.usesNativeAccountScreen(k));}assert.ok(model.usesNativeAccountScreen('vista'));assert.equal(model.usesModernBoot('other'),false);});
+test('synthetic login belongs only to WebOS, legacy Windows use one recorded chime',async()=>{assert.equal(model.desktopLogonPolicy('webos'),'webos-chime');for(const k of ['win-xp','win7','vista','win-98','win2000'])assert.equal(model.desktopLogonPolicy(k),'recorded');for(const k of ['win8','win10','win11'])assert.equal(model.desktopLogonPolicy(k),'silent');const xp=await read('../src/themes/winxp/WelcomeScreen.tsx');const vista=await read('../src/themes/vista/WelcomeScreen.tsx');assert.doesNotMatch(xp,/playXpStartup|playWebosLogon|new Audio/);assert.doesNotMatch(vista,/new Audio/);});

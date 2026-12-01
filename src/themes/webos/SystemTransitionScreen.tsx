@@ -2,6 +2,9 @@ import { useEffect, useMemo } from 'react';
 import { useApp } from '../../contexts/useApp';
 import { AppleSystemTransitionScreen, isAppleTheme } from '../apple/AppleSessionScreens';
 import { getOsClassName } from '../../shells/os/osClassNames';
+import { NativeWindowsStatus } from '../windowsSession/NativeWindowsSession';
+import { getActiveBootProfileId } from '../bootProfile';
+import { windowsSessionKind, usesNativeAccountScreen } from '../windowsSession/sessionModel';
 
 type TransitionMode = 'logoff' | 'shutdown';
 
@@ -37,13 +40,14 @@ export function SystemTransitionScreen({ mode, onComplete, duration }: SystemTra
   const { theme } = useApp();
   const osClassName = getOsClassName(theme);
   const appleTheme = isAppleTheme(theme);
+  const nativeSession = usesNativeAccountScreen(windowsSessionKind(theme, getActiveBootProfileId()));
   const timeout = duration ?? (mode === 'shutdown' ? 3500 : 2200);
 
   useEffect(() => {
-    if (appleTheme) return;
+    if (appleTheme || nativeSession) return;
     const timer = window.setTimeout(onComplete, timeout);
     return () => window.clearTimeout(timer);
-  }, [appleTheme, onComplete, timeout]);
+  }, [appleTheme, nativeSession, onComplete, timeout]);
 
   const messages = useMemo(() => {
     if (theme === 'win-98') return WIN98_MESSAGES[mode];
@@ -60,6 +64,8 @@ export function SystemTransitionScreen({ mode, onComplete, duration }: SystemTra
       />
     );
   }
+
+  if (nativeSession) return <NativeWindowsStatus mode={mode} onComplete={onComplete} />;
 
   if (theme === 'win-98') {
     return (

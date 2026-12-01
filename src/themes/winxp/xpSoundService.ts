@@ -19,9 +19,9 @@ function getAudioContext(): AudioContext | null {
 }
 
 /**
- * Windows XP Startup Chime (Bill Brown E♭ Major orchestral chord sequence)
+ * Legacy synthetic chime, retained exclusively as the WebOS session sound (not original Windows audio).
  */
-export function playXpStartup(): void {
+export function playWebosLogon(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
 

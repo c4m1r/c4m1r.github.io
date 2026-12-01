@@ -58,7 +58,8 @@ import { getDesktopOsClassName, isThemeInFamily } from './runtime/shortcutFilter
 import { getViewportSize } from './runtime/windowGeometry';
 import { THEME_ASSETS } from '../../themes/webos/themeAssets';
 import { THEME_STYLES } from '../../themes/webos/themeStyles';
-import { playXpClick } from '../../themes/winxp/xpSoundService';
+import { playXpClick, playWebosLogon } from '../../themes/winxp/xpSoundService';
+import { desktopLogonPolicy } from '../../themes/windowsSession/sessionModel';
 import { AsciiAurora } from '../../components/effects';
 import webosVideoWallpaper from '../../themes/webos/assets/Ascii_Blossom.mp4';
 import win2000IeDesktopIcon from '../../themes/win2000/icons/desktop/internet-explorer-32.png';
@@ -724,15 +725,11 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
   }, [menuCloseSound, playSystemSound]);
 
   useEffect(() => {
-    if (!startupSound) {
-      return;
-    }
-
-    if (!startupPlayedRef.current[themeKey]) {
-      // The startup sound plays here, when the desktop appears after logon, and nowhere else.
-      playSystemSound(startupSound, 0.5);
-      startupPlayedRef.current[themeKey] = true;
-    }
+    if (startupPlayedRef.current[themeKey]) return;
+    startupPlayedRef.current[themeKey] = true;
+    const policy = desktopLogonPolicy(themeKey);
+    if (policy === 'webos-chime') playWebosLogon();
+    else if (policy === 'recorded' && startupSound) playSystemSound(startupSound, 0.5);
   }, [startupSound, playSystemSound, themeKey]);
 
   const handleSystemCommand = useCallback(

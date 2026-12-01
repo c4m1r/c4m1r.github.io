@@ -1,0 +1,77 @@
+/* Session UI is independent from inherited desktop skins. */
+.native-windows-boot,.native-session,.native-server-classic{position:fixed;inset:0;overflow:hidden;box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:white;}
+.native-windows-boot{background:#000;cursor:pointer;display:grid;place-items:center;}
+.native-boot-logo{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);color:#00a4ef;display:flex;align-items:center;gap:15px;}
+.native-windows-mark{width:clamp(78px,12vw,150px);height:auto;display:block;}
+.native-windows-boot--win11 .native-boot-logo{color:#0078d4;}
+.native-boot-spinner{position:absolute;left:50%;top:64%;transform:translateX(-50%);}
+.native-session-spinner{display:inline-block;position:relative;width:34px;height:34px;flex:0 0 34px;}
+.native-session-spinner i{position:absolute;inset:0;animation:native-dot-spin 2.5s cubic-bezier(.4,.1,.2,1) infinite;}
+.native-session-spinner i::after{content:"";position:absolute;left:15px;top:1px;width:4px;height:4px;background:currentColor;border-radius:50%;}
+@keyframes native-dot-spin{0%{transform:rotate(0);opacity:0}15%{opacity:1}75%{opacity:1}100%{transform:rotate(720deg);opacity:0}}
+.native-windows-boot--win11 .native-session-spinner{border:2px solid transparent;border-top-color:white;border-right-color:white;border-radius:50%;animation:native-ring 1.1s linear infinite;}
+.native-windows-boot--win11 .native-session-spinner i{display:none}
+@keyframes native-ring{to{transform:rotate(360deg)}}
+.native-server-brand{white-space:nowrap;font-family:Tahoma,Arial,sans-serif;color:#fff}.native-server-brand small{display:block;font-size:20px;font-style:italic}.native-server-brand strong{font-size:clamp(18px,4vw,46px)}
+.native-server-progress{position:absolute;top:64%;left:50%;transform:translateX(-50%);width:154px;height:17px;border:1px solid #aaa;border-radius:5px;overflow:hidden;display:flex;gap:3px;padding:2px}
+.native-server-progress i{width:9px;background:linear-gradient(#b8c3c8,#74858a);animation:native-server-slide 1.6s linear infinite;}
+@keyframes native-server-slide{from{transform:translateX(-35px)}to{transform:translateX(155px)}}
+.native-boot-copyright{position:absolute;left:5%;bottom:5%;font:13px Arial;}
+.native-session{background-size:cover;background-position:center;background-color:#24568c;isolation:isolate;}
+.native-session--win8.native-session--signin{background:#381466;}
+.native-session--win10.native-session--signin::before,.native-session--win11.native-session--signin::before{content:"";position:absolute;inset:0;z-index:-1;background:inherit;background-position:center;background-size:cover;filter:blur(22px) brightness(.57);transform:scale(1.06);}
+.native-session--vista::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 40%,transparent,rgba(5,30,50,.4));}
+.native-lock-dismiss{position:absolute;inset:0;width:100%;border:0;color:#fff;background:transparent;text-align:left;cursor:pointer;}
+.native-lock-time{position:absolute;bottom:7%;left:5%;display:flex;flex-direction:column;text-shadow:0 2px 7px #333;}
+.native-lock-time strong{font-size:clamp(58px,10vw,108px);font-weight:300;line-height:1.2}.native-lock-time span{font-size:clamp(18px,3.5vw,36px);font-weight:300;}
+.native-session--win11 .native-lock-time{left:50%;top:10%;bottom:auto;transform:translateX(-50%);text-align:center;white-space:nowrap;}
+.native-secure-notice{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);font-size:clamp(16px,3vw,26px);text-align:center;text-shadow:0 1px 4px #000;}
+.native-session-center{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:min(92vw,680px);text-align:center;}
+.native-account-tiles{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;}
+.native-account-tiles button,.native-account-list button{border:0;background:transparent;color:white;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px;}
+.native-account-tiles button{flex-direction:column;font-size:18px;}
+.native-account-tiles button:hover,.native-account-list button:hover,.native-account-list button[aria-pressed=true]{background:rgba(255,255,255,.19);}
+.native-account-picture{width:136px;height:136px;display:grid;place-items:center;overflow:hidden;background:#838b92;color:#fff;border-radius:50%;flex-shrink:0;}
+.native-account-picture img{width:100%;height:100%;object-fit:cover;}
+.native-account-picture svg{width:76%;height:76%;}
+.native-session--win8 .native-account-picture{border-radius:0;background:#676767;width:126px;height:126px;}
+.native-account-picture--vista{background-color:transparent;background-size:100% 100%;border-radius:4px;padding:13px;width:128px;height:128px;}
+.native-account-picker h1{font-size:24px;font-weight:300;margin-bottom:20px;}
+.native-account-selected{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;}
+.native-session--win8 .native-account-selected{flex-direction:row;justify-content:center;text-align:left;gap:18px;}
+.native-selected-details h1{font-size:28px;font-weight:300;margin:0 0 12px;}
+.native-account-back{position:absolute;left:0;top:8px;width:38px;height:38px;border:2px solid currentColor;border-radius:50%;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer;}
+.native-signin-form{display:flex;flex-direction:column;align-items:center;gap:10px;}
+.native-session--win8 .native-signin-form{align-items:flex-start;}
+.native-password-row{display:flex;align-items:stretch;width:min(260px,57vw);height:34px;background:white;color:#222;border:2px solid #9c9c9c;}
+.native-password-row input{flex:1;min-width:0;border:0;padding:4px 8px;outline:0;background:white;color:#111;font:14px "Segoe UI",Arial;}
+.native-password-row button{width:32px;display:grid;place-items:center;color:#222;background:#fff;border:0;cursor:pointer;}
+.native-password-row button:last-child{background:#777;color:#fff;}
+.native-session--win11 .native-password-row{border-radius:5px;border-bottom:2px solid #65b4ff;overflow:hidden;background:#eee;}
+.native-signin-button{min-width:112px;padding:7px 18px;background:rgba(255,255,255,.17);border:2px solid #aaa;color:#fff;cursor:pointer;}
+.native-session--win11 .native-signin-button{border-radius:5px;border:1px solid #aaa;}
+.native-signin-error{font-size:13px;max-width:300px;margin:0;text-shadow:0 1px 4px #222;}
+.native-account-list{position:absolute;left:20px;bottom:24px;display:flex;flex-direction:column;gap:4px;}
+.native-account-list button{width:155px;font-size:14px;}
+.native-account-list .native-account-picture{width:36px;height:36px;}
+.native-session-power{position:absolute;right:22px;bottom:22px;}
+.native-session-power>button{display:grid;place-items:center;width:42px;height:36px;color:white;background:transparent;border:0;cursor:pointer;}
+.native-power-menu{display:flex;flex-direction:column;position:absolute;bottom:44px;right:0;min-width:165px;background:#252525;color:white;border:1px solid #666;box-shadow:0 3px 8px #0005;}
+.native-power-menu button{padding:10px;text-align:left;background:transparent;color:white;border:0;cursor:pointer;}
+.native-power-menu button:hover{background:#4b4b4b;}
+.native-session-brand{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);font-size:23px;font-weight:300;white-space:nowrap;}
+.native-session-brand img{width:190px;max-height:52px;object-fit:contain;}
+.native-status-message{display:flex;align-items:center;justify-content:center;gap:10px;font-size:24px;font-weight:300;white-space:nowrap;}
+.native-server-classic{display:grid;place-items:center;background:#3a6ea5;font:12px Tahoma,Arial,sans-serif;color:#000;}
+.native-classic-dialog{width:min(420px,94vw);background:#d4d0c8;border:2px outset #e9e9e9;padding:2px;box-shadow:2px 3px #222;}
+.native-classic-dialog header{background:linear-gradient(90deg,#0a246a,#a6caf0);color:white;font-weight:bold;padding:4px 6px;}
+.native-classic-brand{background:#fff;display:flex;align-items:center;gap:14px;margin:8px;padding:12px;border:1px solid #aaa;}
+.native-classic-brand .native-windows-mark{width:55px;}.native-classic-brand strong{display:block;font-size:20px;font-weight:normal;}
+.native-classic-body{padding:12px;display:grid;gap:10px;}
+.native-classic-body label{display:grid;grid-template-columns:95px 1fr;align-items:center;gap:7px;}
+.native-classic-body input,.native-classic-body select{min-width:0;background:white;border:2px inset #bbb;padding:2px;color:black;}
+.native-classic-body button{background:#d4d0c8;border:2px outset #fff;padding:4px 10px;color:black;cursor:pointer;}
+.native-classic-body button:active{border-style:inset;}
+.native-classic-body footer{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;}
+@media(max-width:520px){.native-account-picture{width:104px;height:104px}.native-session--win8 .native-account-picture{width:86px;height:86px}.native-session--win8 .native-account-selected{gap:10px}.native-account-back{left:0;top:-48px}.native-session-center{top:39%}.native-account-list{left:8px;bottom:12px}.native-session-power{right:8px;bottom:12px}.native-status-message{font-size:18px}.native-session-brand{font-size:16px;bottom:65px;}}
+@media(prefers-reduced-motion:reduce){.native-session-spinner i,.native-server-progress i,.native-windows-boot--win11 .native-session-spinner{animation-duration:5s;}}
