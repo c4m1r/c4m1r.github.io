@@ -324,7 +324,7 @@ export const THEME_ASSETS: Record<ThemeAssetId, ThemeAssets> = {
   'win-xp': xpThemeAssets,
   win7: win7ThemeAssets,
   vista: vistaThemeAssets,
-  // Windows 8 keeps the Windows 7 base (Aero cursors and sounds) with its own default wallpaper (daisy). Icons still come from Windows 7.
+  // Windows 8 inherits the desktop icon base but not the Windows 7 session audio.
   win8: {
     ...win7ThemeAssets,
     startupSound: '',
@@ -344,7 +344,7 @@ export const THEME_ASSETS: Record<ThemeAssetId, ThemeAssets> = {
     recycleFullIcon: WIN10_ICON_ASSETS.recycleFullIcon,
     placesIcons: { ...win7ThemeAssets.placesIcons, ...WIN10_ICON_ASSETS.placesIcons },
   },
-  // Windows 11 keeps the Windows 7 base for sounds and start menu art, with its own wallpaper (default "Bloom", img0) and system icons on top.
+  // Windows 11 desktop art uses the Bloom wallpaper and native icons; session audio is independent.
   win11: {
     ...win7ThemeAssets,
     startupSound: '', logoffSound: '', shutdownSound: '',

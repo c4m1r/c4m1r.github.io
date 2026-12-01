@@ -30,7 +30,7 @@ export function playWebosLogon(): void {
   master.gain.setValueAtTime(0.28, now);
   master.connect(ctx.destination);
 
-  // Frequencies for the iconic rising chord sequence
+  // Legacy WebOS chord sequence
   const notes = [
     { freq: 155.56, time: 0.0, dur: 4.5, type: 'triangle' as const, gain: 0.4 }, // Eb3
     { freq: 233.08, time: 0.35, dur: 4.2, type: 'sine' as const, gain: 0.35 },    // Bb3
@@ -42,6 +42,7 @@ export function playWebosLogon(): void {
     { freq: 1244.5, time: 2.30, dur: 2.4, type: 'sine' as const, gain: 0.12 },    // Eb6 sparkle
   ];
 
+  let remaining = notes.length;
   for (const n of notes) {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
@@ -64,6 +65,7 @@ export function playWebosLogon(): void {
 
     osc.start(now + n.time);
     osc.stop(now + n.time + n.dur + 0.1);
+    osc.onended = () => { osc.disconnect(); filter.disconnect(); g.disconnect(); if (--remaining === 0) master.disconnect(); };
   }
 }
 

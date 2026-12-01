@@ -4,6 +4,7 @@ import { useApp } from '../../contexts/useApp';
 import { verifyAccountPassword } from '../../domain/auth/credentials';
 import { getSessionAccount, setSessionAccount, type SessionAccountName } from '../../domain/auth/session';
 import { getActiveBootProfileId } from '../bootProfile';
+import { getSelectedEditionId } from '../../shells/os/osEditions';
 import { preloadThemeAssets } from '../bootPreload';
 import { isServerSession, windowsSessionKind } from './sessionModel';
 import avatar from '../winxp/assets/user.gif';
@@ -22,7 +23,8 @@ function useSessionAppearance() {
   const kind = windowsSessionKind(theme, profile);
   const server = isServerSession(profile);
   const ru = language === 'ru';
-  const name = profile === 'server2003' ? 'Windows Server 2003' : profile === 'server2008' ? 'Windows Server 2008' : profile === 'server2012' ? 'Windows Server 2012' : profile === 'server2016' ? 'Windows Server 2016' : profile === 'server2019' ? 'Windows Server 2019' : kind === 'vista' ? 'Windows Vista' : kind === 'win8' ? 'Windows 8' : kind === 'win10' ? 'Windows 10' : kind === 'win11' ? 'Windows 11' : 'Windows';
+  const eightEdition = kind === 'win8' ? getSelectedEditionId(profile ?? 'win8') : '';
+  const name = profile === 'server2003' ? 'Windows Server 2003' : profile === 'server2008' ? 'Windows Server 2008' : profile === 'server2012' ? 'Windows Server 2012' : profile === 'server2016' ? 'Windows Server 2016' : profile === 'server2019' ? 'Windows Server 2019' : kind === 'vista' ? 'Windows Vista' : kind === 'win8' ? (eightEdition.includes('8.1') || eightEdition.startsWith('81') ? 'Windows 8.1' : 'Windows 8') : kind === 'win10' ? 'Windows 10' : kind === 'win11' ? 'Windows 11' : 'Windows';
   const background = kind === 'vista' ? vistaBackground : kind === 'win8' ? eightBackground : kind === 'win11' ? elevenBackground : tenBackground;
   return { theme, language, setMode, kind, server, ru, name, background };
 }
@@ -71,7 +73,7 @@ export function NativeWindowsLogin({ onLogin }: { onLogin: () => void }) {
   const vista = kind === 'vista';
   const classic = kind === 'server2003';
   const [locked, setLocked] = useState(!vista && !classic || server);
-  const [selected, setSelected] = useState<SessionAccountName | null>(metro || vista || classic ? null : getSessionAccount());
+  const [selected, setSelected] = useState<SessionAccountName | null>(classic ? 'User' : metro || vista ? null : getSessionAccount());
   const [password,setPassword] = useState('');
   const [error,setError] = useState('');
   const [revealed,setRevealed] = useState(false);
@@ -108,13 +110,13 @@ export function NativeWindowsLogin({ onLogin }: { onLogin: () => void }) {
     </button>{server&&<span className="native-session-brand">{name}</span>}</div>;
   return <div className={`native-session native-session--${kind} native-session--signin`} style={metro?undefined:{backgroundImage:`url(${background})`}}>
     <main className="native-session-center">
-      {(metro||vista)&&!selected?<div className="native-account-picker">{metro&&<h1>{ru?'Выберите пользователя':'Choose a user'}</h1>}<div className="native-account-tiles">{ACCOUNTS.map(account=><button type="button" key={account} onClick={()=>choose(account)}><AccountPicture account={account} kind={kind}/><span>{account}</span></button>)}</div></div>:<div className="native-account-selected">
+      {(metro||vista)&&!selected?<div className="native-account-picker">{metro&&<h1>{ru?'Выберите пользователя':'Choose a user'}</h1>}<div className="native-account-tiles">{ACCOUNTS.map(account=><button type="button" key={account} onClick={()=>{if(account==='User')signIn(account);else choose(account);}}><AccountPicture account={account} kind={kind}/><span>{account}</span></button>)}</div></div>:<div className="native-account-selected">
         {(metro||vista)&&<button type="button" className="native-account-back" aria-label={ru?'Другие пользователи':'Other users'} onClick={()=>choose(null)}><ArrowLeft size={25}/></button>}
         <AccountPicture account={selected??'User'} kind={kind}/><div className="native-selected-details"><h1>{selected??'User'}</h1>{form(selected??'User')}</div>
       </div>}
     </main>
     {!metro&&!vista&&<nav className="native-account-list" aria-label={ru?'Пользователи':'Users'}>{ACCOUNTS.map(account=><button type="button" key={account} aria-pressed={account===selected} onClick={()=>choose(account)}><AccountPicture account={account} kind={kind}/>{account}</button>)}</nav>}
-    {(vista||server)&&<span className="native-session-brand">{vista&&<img src={vistaLogo} alt=""/>}{server?name:vista?'':name}</span>}
+    {(vista||server)&&<span className="native-session-brand">{vista&&<img src={vistaLogo} alt=""/>}{server?name:''}</span>}
     <div className="native-session-power">{power&&<div className="native-power-menu"><button type="button" onClick={()=>setMode('bios')}>{ru?'Перезагрузка':'Restart'}</button><button type="button" onClick={()=>setMode('poweroff')}>{ru?'Завершение работы':'Shut down'}</button></div>}<button type="button" aria-label={ru?'Питание':'Power'} aria-expanded={power} onClick={()=>setPower(v=>!v)}><Power size={23}/></button></div>
   </div>;
 }

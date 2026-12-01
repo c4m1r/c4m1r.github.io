@@ -26,6 +26,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const t = translations[language].xp;
   const osClassName = getOsClassName(theme);
   const isRu = language === 'ru';
+  const is95 = theme === 'win-98' && getActiveBootProfileId() === 'win95';
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isPasswordPromptOpen, setIsPasswordPromptOpen] = useState(false);
@@ -100,7 +101,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               triggerError();
             }
           }}
-          className="absolute w-[420px] bg-[#c0c0c0] border-2 border-white border-b-black border-r-black p-1 shadow-2xl os-window"
+          className="absolute max-w-[95vw] w-[420px] bg-[#c0c0c0] border-2 border-white border-b-black border-r-black p-1 shadow-2xl os-window"
         >
           <div className="bg-gradient-to-r from-[#000080] via-[#1084d0] to-[#000080] px-2 py-1 flex justify-between items-center mb-3 os-titlebar">
             <span className="text-white font-bold text-sm tracking-wide os-titlebar-title">Log On to Windows</span>
@@ -234,8 +235,8 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           }}
           className="w-96 bg-[#c0c0c0] border-2 border-white border-b-black border-r-black p-1 shadow-xl os-window"
         >
-          <div className="bg-gradient-to-r from-[#000080] to-[#1084d0] px-2 py-1 flex justify-between items-center mb-4 os-titlebar">
-            <span className="text-white font-bold text-sm os-titlebar-title">Welcome to Windows</span>
+          <div className={`${is95 ? "bg-[#000080]" : "bg-gradient-to-r from-[#000080] to-[#1084d0]"} px-2 py-1 flex justify-between items-center mb-4 os-titlebar`}>
+            <span className="text-white font-bold text-sm os-titlebar-title">{isRu ? "Добро пожаловать в Windows" : "Welcome to Windows"}</span>
             <div className="os-titlebar-controls">
               <button
                 type="button"

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useApp } from '../../contexts/useApp';
 import { OS_EDITIONS } from '../../shells/os/osEditions';
 import { WIN7_ASSETS } from './assets';
+import { preloadThemeAssets } from '../bootPreload';
 
 interface WelcomeScreenProps {
   onComplete: () => void;
@@ -25,8 +26,9 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
   const edition = useMemo(getSelectedWin7Edition, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(onComplete, 2600);
-    return () => window.clearTimeout(timer);
+    let cancelled = false;
+    const timer = window.setTimeout(() => { void preloadThemeAssets('win7').then(() => { if (!cancelled) onComplete(); }); }, 2600);
+    return () => { cancelled = true; window.clearTimeout(timer); };
   }, [onComplete]);
 
   return (

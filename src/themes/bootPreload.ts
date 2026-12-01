@@ -6,8 +6,8 @@ import { THEME_ASSETS, type ThemeAssets, type ThemeAssetId } from './webos/theme
  * - primeBootTheme() runs inside the user's click on the GRUB menu. It starts decoding the
  *   wallpaper, boot logo and progress art, so the boot screen has them ready.
  *
- * The startup sound is not played on any boot screen. It plays on the desktop, when the user
- * actually logs on (see DesktopShellContainer).
+ * Session sounds are selected by desktopLogonPolicy. The legacy synthetic chime is WebOS only;
+ * newer Windows must not inherit a Windows 7 startup sound.
  */
 
 const imageCache = new Map<string, HTMLImageElement>();

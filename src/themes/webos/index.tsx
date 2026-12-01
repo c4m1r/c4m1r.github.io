@@ -71,14 +71,14 @@ export function WebOS() {
   if (state === 'login') {
     return (
       <LoginScreen
-        // The webos theme keeps the XP-style welcome and Vista has its own; the other skins go straight to a preloaded desktop.
+        // Each Windows family with a dedicated account screen also has its own post-login status.
         onLogin={() => setState(theme === 'webos' || nativeSession ? 'welcome' : 'loading')}
       />
     );
   }
 
   if (state === 'welcome') {
-    if (theme === 'vista') return <VistaWelcomeScreen onComplete={() => setState('desktop')} />;
+    if (theme === 'vista' && getActiveBootProfileId() !== 'server2008') return <VistaWelcomeScreen onComplete={() => setState('desktop')} />;
     if (nativeSession) return <NativeWindowsStatus onComplete={() => setState('desktop')} />;
     return <WelcomeScreen onComplete={() => setState('desktop')} />;
   }

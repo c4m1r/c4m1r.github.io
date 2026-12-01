@@ -75,3 +75,8 @@
 .native-classic-body footer{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;}
 @media(max-width:520px){.native-account-picture{width:104px;height:104px}.native-session--win8 .native-account-picture{width:86px;height:86px}.native-session--win8 .native-account-selected{gap:10px}.native-account-back{left:0;top:-48px}.native-session-center{top:39%}.native-account-list{left:8px;bottom:12px}.native-session-power{right:8px;bottom:12px}.native-status-message{font-size:18px}.native-session-brand{font-size:16px;bottom:65px;}}
 @media(prefers-reduced-motion:reduce){.native-session-spinner i,.native-server-progress i,.native-windows-boot--win11 .native-session-spinner{animation-duration:5s;}}
+
+.native-session--vista .native-account-back { border-color: #dcebf5; background: radial-gradient(circle at 40% 30%, #dbeefa, #387ba6 70%); }
+.native-session--vista .native-password-row { border: 1px solid #becad5; border-radius: 4px; }
+.native-session--vista .native-password-row button:last-child { background: radial-gradient(circle at 40% 25%, #99e1a7, #238e4a 72%); color:white; border-radius:50%; }
+.native-account-tiles button:focus-visible,.native-account-list button:focus-visible,.native-session-power button:focus-visible,.native-lock-dismiss:focus-visible { outline: 2px solid white; outline-offset: -3px; }

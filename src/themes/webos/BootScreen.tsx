@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../contexts/useApp';
 import { getOsClassName } from '../../shells/os/osClassNames';
 import { THEME_ASSETS, ThemeAssetId } from './themeAssets';
@@ -33,7 +33,10 @@ export function BootScreen({ onComplete }: BootScreenProps) {
   const themeAssets = THEME_ASSETS[(theme as ThemeAssetId) ?? 'webos'] ?? THEME_ASSETS.webos;
   const osClassName = getOsClassName(theme);
   const bootLogo = themeAssets.bootLogo;
-  const [progress, setProgress] = useState(0);
+  const callback = useRef(onComplete);
+  callback.current = onComplete;
+  const finished = useRef(false);
+  const finish = () => { if (!finished.current) { finished.current = true; callback.current(); } };
   const [fadeIn, setFadeIn] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
   const classicVariant = classicBootVariant(theme);
@@ -47,31 +50,14 @@ export function BootScreen({ onComplete }: BootScreenProps) {
 
   useEffect(() => {
     if (appleTheme || classicVariant || nativeBoot) return;
+    const complete = () => { if (!finished.current) { finished.current = true; callback.current(); } };
+    const timer = window.setTimeout(complete, 3500);
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' || e.key === ' ' || e.code === 'Enter' || e.code === 'Escape') {
-        e.preventDefault();
-        onComplete();
-      }
+      if ([' ', 'Enter', 'Escape'].includes(e.key)) { e.preventDefault(); complete(); }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onComplete, appleTheme, classicVariant, nativeBoot]);
-
-  useEffect(() => {
-    if (appleTheme || classicVariant || nativeBoot) return;
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setTimeout(onComplete, 500);
-          return 100;
-        }
-        return prev + 2;
-      });
-    }, 30);
-
-    return () => clearInterval(interval);
-  }, [appleTheme, classicVariant, nativeBoot, onComplete]);
+    return () => { window.clearTimeout(timer); window.removeEventListener('keydown', handleKeyDown); };
+  }, [appleTheme, classicVariant, nativeBoot]);
 
   if (appleTheme) {
     return <AppleBootScreen theme={theme} onComplete={onComplete} />;
@@ -86,7 +72,7 @@ export function BootScreen({ onComplete }: BootScreenProps) {
 
   return (
     <div
-      onClick={onComplete}
+      onClick={finish}
       className={`boot-screen boot-screen--xp os-shell os-${osClassName} cursor-pointer`}
       style={{ opacity: fadeIn ? 1 : 0 }}
     >
