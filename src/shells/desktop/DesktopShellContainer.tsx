@@ -2286,7 +2286,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
             onOpenControlPanel={() => { launchApp('control-panel'); }}
             fullscreenIconSrc={fullscreenIconSrc}
             notificationIconSrc={notificationIconSrc}
-            trayExpandIconSrc={themeAssets.trayExpandIcon}
+            trayExpandIconSrc={resolveAssetPath(themeAssets.trayExpandIcon, fallbackAssets.trayExpandIcon)}
             onOpenCalendar={() => launchApp('calendar')}
             languageSlot={<LangSwitcher variant="tray" buttonClassName="taskbar-tray-icon taskbar-lang-button" />}
           />

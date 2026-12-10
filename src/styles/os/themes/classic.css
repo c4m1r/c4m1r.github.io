@@ -376,6 +376,62 @@
   gap: 4px !important;
 }
 
+/* Windows 2000's own "hide inactive icons" chevron (introduced in 2000, refined into XP's blue
+   glass arrow later): a small flat 3D button, icons slide out inline to its left, not in a
+   floating pop-up. Windows 98 has no such feature, so this is scoped to .os-win2000 only. */
+.os-win2000 .win2000-tray-expand {
+  width: 14px !important;
+  min-width: 14px !important;
+  height: 18px !important;
+  padding: 0 !important;
+  margin: 0 2px 0 0 !important;
+  border-top: 1px solid var(--win98-gray-light) !important;
+  border-left: 1px solid var(--win98-gray-light) !important;
+  border-right: 1px solid var(--win98-gray-dark) !important;
+  border-bottom: 1px solid var(--win98-gray-dark) !important;
+  border-radius: 0 !important;
+  background-color: var(--win98-gray) !important;
+  box-shadow: none !important;
+}
+
+.os-win2000 .win2000-tray-expand:active,
+.os-win2000 .win2000-tray-expand.is-open {
+  border-top-color: var(--win98-gray-dark) !important;
+  border-left-color: var(--win98-gray-dark) !important;
+  border-right-color: var(--win98-gray-light) !important;
+  border-bottom-color: var(--win98-gray-light) !important;
+}
+
+.os-win2000 .win2000-tray-expand img {
+  width: 7px !important;
+  height: 7px !important;
+  filter: none !important;
+  transition: transform 120ms ease;
+}
+
+.os-win2000 .win2000-tray-expand.is-open img {
+  transform: rotate(180deg);
+}
+
+.os-win2000 .win2000-tray-hidden-icons {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateX(5px);
+  transition: max-width 160ms ease, opacity 120ms ease, transform 160ms ease;
+}
+
+.os-win2000 .win2000-tray-hidden-icons.is-open {
+  max-width: 90px;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0);
+}
+
 .os-classic .taskbar-tray-time,
 .os-win-98 .taskbar-tray-time {
   color: #000000 !important;

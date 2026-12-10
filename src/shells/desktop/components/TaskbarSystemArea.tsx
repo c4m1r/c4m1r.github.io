@@ -156,6 +156,15 @@ function hasDateInTray(theme: ThemeId): boolean {
   return theme === 'win7' || theme === 'vista' || theme === 'win10' || theme === 'win11';
 }
 
+/**
+ * Systems whose tray clock opens a flyout (analog clock + calendar) on a single click.
+ * Real Windows 98/2000/XP do nothing on a single click (only a tooltip); double-clicking opens
+ * the Date and Time control panel. The clickable flyout was introduced in Vista and kept since.
+ */
+function hasClockFlyout(theme: ThemeId): boolean {
+  return theme !== 'win-98' && theme !== 'win2000' && theme !== 'win-xp';
+}
+
 function areSameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
@@ -255,7 +264,11 @@ export function TaskbarSystemArea({
 }: TaskbarSystemAreaProps) {
   const { theme } = useApp();
   const isWin7 = theme === 'win7';
-  const useExpandableTray = isXpFamily || isWin7;
+  const isVista = theme === 'vista';
+  const isWin2000 = theme === 'win2000';
+  // Windows 2000 introduced "hide inactive icons"; Vista and 7 kept the same chevron, now in a
+  // glass pill. Windows 98 never had it, so it stays excluded.
+  const useExpandableTray = isXpFamily || isWin7 || isVista || isWin2000;
   const [hiddenTrayExpanded, setHiddenTrayExpanded] = useState(false);
   const [showClockPanel, setShowClockPanel] = useState(false);
   const [quickTiles, setQuickTiles] = useState<Record<QuickTileKey, boolean>>({ wifi: true, bluetooth: false, airplane: false, nightLight: false, batterySaver: false, focusAssist: false });
@@ -356,13 +369,13 @@ export function TaskbarSystemArea({
     <div className="taskbar-system-area relative flex h-full items-center gap-1.5">
       {languageSlot}
       {useExpandableTray && trayExpandIconSrc && (
-        <button type="button" onClick={handleTrayExpandToggle} className={`taskbar-tray-icon taskbar-tray-icon--compact taskbar-tray-expand ${isWin7 ? 'win7-tray-expand' : ''} ${hiddenTrayExpanded ? 'is-open' : ''}`} title={hiddenTrayExpanded ? labels.hideHidden : labels.showHidden} aria-label={hiddenTrayExpanded ? labels.hideHidden : labels.showHidden} aria-expanded={hiddenTrayExpanded}>
+        <button type="button" onClick={handleTrayExpandToggle} className={`taskbar-tray-icon taskbar-tray-icon--compact taskbar-tray-expand ${isWin7 ? 'win7-tray-expand' : ''} ${isVista ? 'vista-tray-expand' : ''} ${isWin2000 ? 'win2000-tray-expand' : ''} ${hiddenTrayExpanded ? 'is-open' : ''}`} title={hiddenTrayExpanded ? labels.hideHidden : labels.showHidden} aria-label={hiddenTrayExpanded ? labels.hideHidden : labels.showHidden} aria-expanded={hiddenTrayExpanded}>
           <img src={trayExpandIconSrc} alt="" className="w-3 h-3" />
         </button>
       )}
 
       {useExpandableTray ? (
-        <div className={`${isWin7 ? 'win7-tray-hidden-icons' : 'xp-tray-hidden-icons'} ${hiddenTrayExpanded ? 'is-open' : ''}`} aria-hidden={!hiddenTrayExpanded}>
+        <div className={`${isWin7 ? 'win7-tray-hidden-icons' : isVista ? 'vista-tray-hidden-icons' : isWin2000 ? 'win2000-tray-hidden-icons' : 'xp-tray-hidden-icons'} ${hiddenTrayExpanded ? 'is-open' : ''}`} aria-hidden={!hiddenTrayExpanded}>
           {fullscreenControl}
           {notificationControl}
           {systemActionControl}
@@ -382,7 +395,17 @@ export function TaskbarSystemArea({
       </div>
 
       <div className="relative h-full">
-        <button type="button" onClick={handleClockToggle} className={`taskbar-tray-time ${showClockPanel ? 'is-open' : ''}`} aria-label={labels.dateTime} aria-expanded={showClockPanel} title={labels.dateTime}>
+        <button
+          type="button"
+          onClick={hasClockFlyout(theme) ? handleClockToggle : undefined}
+          onDoubleClick={!hasClockFlyout(theme) ? () => onOpenCalendar?.() : undefined}
+          className={`taskbar-tray-time ${showClockPanel && hasClockFlyout(theme) ? 'is-open' : ''}`}
+          aria-label={labels.dateTime}
+          aria-expanded={hasClockFlyout(theme) ? showClockPanel : undefined}
+          /* Windows 98/2000/XP show only a plain date tooltip, like the real tray clock; the others
+             label the clickable flyout instead. */
+          title={hasClockFlyout(theme) ? labels.dateTime : new Intl.DateTimeFormat(language, { dateStyle: 'full' }).format(time)}
+        >
           {/* Windows Vista, 7, 10 and 11 show the time over the date; Windows 95/98/2000/XP show the time alone. */}
           {hasDateInTray(theme) ? (
             <span className="win7-tray-clock flex flex-col items-center leading-tight text-[11px] font-semibold" style={{ textShadow: '0 1px 0 rgba(0,0,0,0.4)' }}>
@@ -393,7 +416,7 @@ export function TaskbarSystemArea({
             <span className="text-[11px] font-semibold tracking-wide" style={{ textShadow: '0 1px 0 rgba(0,0,0,0.4)' }}>{time.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' }).replace(/[\u202f\u00a0]/g, ' ')}</span>
           )}
         </button>
-        {showClockPanel && <ClockCalendarPopup language={language} time={time} labels={labels} theme={theme} onOpenCalendar={onOpenCalendar} />}
+        {hasClockFlyout(theme) && showClockPanel && <ClockCalendarPopup language={language} time={time} labels={labels} theme={theme} onOpenCalendar={onOpenCalendar} />}
       </div>
     </div>
   );
