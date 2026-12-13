@@ -266,9 +266,11 @@ export function TaskbarSystemArea({
   const isWin7 = theme === 'win7';
   const isVista = theme === 'vista';
   const isWin2000 = theme === 'win2000';
-  // Windows 2000 introduced "hide inactive icons"; Vista and 7 kept the same chevron, now in a
-  // glass pill. Windows 98 never had it, so it stays excluded.
-  const useExpandableTray = isXpFamily || isWin7 || isVista || isWin2000;
+  const isWin10 = theme === 'win10';
+  const isWin11 = theme === 'win11';
+  // Windows 2000 introduced "hide inactive icons"; Vista, 7, 10 and 11 all kept the same chevron
+  // (as a glass/Mica pop-up from Vista on). Windows 98 never had it, so it stays excluded.
+  const useExpandableTray = isXpFamily || isWin7 || isVista || isWin2000 || isWin10 || isWin11;
   const [hiddenTrayExpanded, setHiddenTrayExpanded] = useState(false);
   const [showClockPanel, setShowClockPanel] = useState(false);
   const [quickTiles, setQuickTiles] = useState<Record<QuickTileKey, boolean>>({ wifi: true, bluetooth: false, airplane: false, nightLight: false, batterySaver: false, focusAssist: false });
@@ -369,13 +371,13 @@ export function TaskbarSystemArea({
     <div className="taskbar-system-area relative flex h-full items-center gap-1.5">
       {languageSlot}
       {useExpandableTray && trayExpandIconSrc && (
-        <button type="button" onClick={handleTrayExpandToggle} className={`taskbar-tray-icon taskbar-tray-icon--compact taskbar-tray-expand ${isWin7 ? 'win7-tray-expand' : ''} ${isVista ? 'vista-tray-expand' : ''} ${isWin2000 ? 'win2000-tray-expand' : ''} ${hiddenTrayExpanded ? 'is-open' : ''}`} title={hiddenTrayExpanded ? labels.hideHidden : labels.showHidden} aria-label={hiddenTrayExpanded ? labels.hideHidden : labels.showHidden} aria-expanded={hiddenTrayExpanded}>
+        <button type="button" onClick={handleTrayExpandToggle} className={`taskbar-tray-icon taskbar-tray-icon--compact taskbar-tray-expand ${isWin7 ? 'win7-tray-expand' : ''} ${isVista ? 'vista-tray-expand' : ''} ${isWin2000 ? 'win2000-tray-expand' : ''} ${isWin10 ? 'win10-tray-expand' : ''} ${isWin11 ? 'win11-tray-expand' : ''} ${hiddenTrayExpanded ? 'is-open' : ''}`} title={hiddenTrayExpanded ? labels.hideHidden : labels.showHidden} aria-label={hiddenTrayExpanded ? labels.hideHidden : labels.showHidden} aria-expanded={hiddenTrayExpanded}>
           <img src={trayExpandIconSrc} alt="" className="w-3 h-3" />
         </button>
       )}
 
       {useExpandableTray ? (
-        <div className={`${isWin7 ? 'win7-tray-hidden-icons' : isVista ? 'vista-tray-hidden-icons' : isWin2000 ? 'win2000-tray-hidden-icons' : 'xp-tray-hidden-icons'} ${hiddenTrayExpanded ? 'is-open' : ''}`} aria-hidden={!hiddenTrayExpanded}>
+        <div className={`${isWin7 ? 'win7-tray-hidden-icons' : isVista ? 'vista-tray-hidden-icons' : isWin2000 ? 'win2000-tray-hidden-icons' : isWin10 ? 'win10-tray-hidden-icons' : isWin11 ? 'win11-tray-hidden-icons' : 'xp-tray-hidden-icons'} ${hiddenTrayExpanded ? 'is-open' : ''}`} aria-hidden={!hiddenTrayExpanded}>
           {fullscreenControl}
           {notificationControl}
           {systemActionControl}

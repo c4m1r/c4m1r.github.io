@@ -246,6 +246,90 @@
   text-shadow: none !important;
 }
 
+/* "Show hidden icons" chevron: a small flat button that opens a light Mica flyout above the tray,
+   same mechanic Windows kept since Vista. */
+.os-win11 .taskbar-system-area {
+  overflow: visible !important;
+}
+
+.os-win11 .win11-tray-expand {
+  position: relative;
+  width: 22px !important;
+  min-width: 22px !important;
+  height: 100% !important;
+  flex: 0 0 22px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.os-win11 .win11-tray-expand:hover,
+.os-win11 .win11-tray-expand:focus-visible {
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+
+.os-win11 .win11-tray-expand img {
+  display: none !important;
+}
+
+.os-win11 .win11-tray-expand::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-top: 1.5px solid #1a1a1a;
+  border-left: 1.5px solid #1a1a1a;
+  transform: translate(-50%, -34%) rotate(45deg);
+  transform-origin: center;
+  transition: transform 120ms ease;
+}
+
+.os-win11 .win11-tray-expand.is-open::before {
+  transform: translate(-58%, -50%) rotate(135deg);
+}
+
+.os-win11 .win11-tray-hidden-icons {
+  position: absolute;
+  right: 78px;
+  bottom: calc(100% + 8px);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: rgba(243, 246, 251, 0.9);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 110ms linear, transform 110ms ease, visibility 0s linear 110ms;
+}
+
+.os-win11 .win11-tray-hidden-icons.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+
+.os-win11 .win11-tray-hidden-icons .taskbar-tray-icon {
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  color: #1a1a1a !important;
+}
+
 /* Quick settings and notifications (tray icon): one Acrylic glass panel above the taskbar, like Windows 11. */
 .os-win11 .action-center-panel {
   position: absolute;

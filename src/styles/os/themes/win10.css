@@ -232,6 +232,87 @@
   min-height: 31px !important;
 }
 
+/* "Show hidden icons" chevron: a small flat button that opens a dark flyout list above the tray,
+   same mechanic Windows kept since Vista. */
+.os-win10 .taskbar-system-area {
+  overflow: visible !important;
+}
+
+.os-win10 .win10-tray-expand {
+  position: relative;
+  width: 22px !important;
+  min-width: 22px !important;
+  height: 100% !important;
+  flex: 0 0 22px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.os-win10 .win10-tray-expand:hover,
+.os-win10 .win10-tray-expand:focus-visible {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+.os-win10 .win10-tray-expand img {
+  display: none !important;
+}
+
+.os-win10 .win10-tray-expand::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-top: 1.5px solid #ffffff;
+  border-left: 1.5px solid #ffffff;
+  transform: translate(-50%, -34%) rotate(45deg);
+  transform-origin: center;
+  transition: transform 120ms ease;
+}
+
+.os-win10 .win10-tray-expand.is-open::before {
+  transform: translate(-58%, -50%) rotate(135deg);
+}
+
+.os-win10 .win10-tray-hidden-icons {
+  position: absolute;
+  right: 78px;
+  bottom: calc(100% + 1px);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 42px;
+  padding: 6px 10px;
+  background: rgba(26, 26, 26, 0.9);
+  backdrop-filter: blur(36px) saturate(160%);
+  -webkit-backdrop-filter: blur(36px) saturate(160%);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 110ms linear, transform 110ms ease, visibility 0s linear 110ms;
+}
+
+.os-win10 .win10-tray-hidden-icons.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+
+.os-win10 .win10-tray-hidden-icons .taskbar-tray-icon {
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+}
+
 /* Action Center (tray notifications): dark Acrylic glass panel of quick-action tiles above the taskbar. */
 .os-win10 .action-center-panel {
   position: absolute;
