@@ -1,4 +1,5 @@
 import { useApp } from '../../../../contexts/useApp';
+import type { StartSearchHit } from '../../../../utils/fileSearch';
 import { StartMenu98 } from './StartMenu98';
 import { StartMenu7 } from './StartMenu7';
 import { StartMenuXP } from './StartMenuXP';
@@ -9,11 +10,13 @@ export interface StartMenuProps {
   onClose: () => void;
   onLaunchApp?: (appId: string) => void;
   onOpenPath?: (path: string) => void;
+  /** Opens a file search result in its associated viewer, the same as double-clicking it in Explorer. */
+  onOpenFile?: (item: StartSearchHit['item'], parentPath: string) => void;
   onSystemCommand?: (command: 'logoff' | 'shutdown') => void;
   onHover?: () => void;
 }
 
-export function StartMenu({ onClose, onLaunchApp, onOpenPath, onSystemCommand, onHover }: StartMenuProps) {
+export function StartMenu({ onClose, onLaunchApp, onOpenPath, onOpenFile, onSystemCommand, onHover }: StartMenuProps) {
   const { theme } = useApp();
 
   if (theme === 'win-98' || theme === 'win2000') {
@@ -29,11 +32,11 @@ export function StartMenu({ onClose, onLaunchApp, onOpenPath, onSystemCommand, o
   }
 
   if (theme === 'win10') {
-    return <StartMenu10 onClose={onClose} onLaunchApp={onLaunchApp} onOpenPath={onOpenPath} onSystemCommand={onSystemCommand} onHover={onHover} />;
+    return <StartMenu10 onClose={onClose} onLaunchApp={onLaunchApp} onOpenPath={onOpenPath} onOpenFile={onOpenFile} onSystemCommand={onSystemCommand} onHover={onHover} />;
   }
 
   if (theme === 'win11') {
-    return <StartMenu11 onClose={onClose} onLaunchApp={onLaunchApp} onOpenPath={onOpenPath} onSystemCommand={onSystemCommand} onHover={onHover} />;
+    return <StartMenu11 onClose={onClose} onLaunchApp={onLaunchApp} onOpenPath={onOpenPath} onOpenFile={onOpenFile} onSystemCommand={onSystemCommand} onHover={onHover} />;
   }
 
   if (theme === 'win7' || theme === 'vista') {
@@ -43,6 +46,7 @@ export function StartMenu({ onClose, onLaunchApp, onOpenPath, onSystemCommand, o
         onClose={onClose}
         onLaunchApp={onLaunchApp}
         onOpenPath={onOpenPath}
+        onOpenFile={onOpenFile}
         onSystemCommand={onSystemCommand}
         onHover={onHover}
       />

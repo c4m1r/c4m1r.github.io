@@ -2304,6 +2304,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
           onClose={closeStartMenu}
           onLaunchApp={launchApp}
           onOpenPath={openPathFromMenu}
+          onOpenFile={handleOpenFile}
           onSystemCommand={(command) => {
             handleSystemCommand(command);
           }}

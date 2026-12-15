@@ -1,4 +1,5 @@
 import { useApp } from '../../../contexts/useApp';
+import type { StartSearchHit } from '../../../utils/fileSearch';
 import { StartMenu } from './start-menu/StartMenu';
 import { StartScreen8 } from './start-menu/StartScreen8';
 import { AppleLauncherSurface } from './AppleLauncherSurface';
@@ -9,6 +10,8 @@ export interface DesktopStartMenuSurfaceProps {
   onClose: () => void;
   onLaunchApp?: (appId: string) => void;
   onOpenPath?: (path: string) => void;
+  /** Opens a file search result in its associated viewer, the same as double-clicking it in Explorer. */
+  onOpenFile?: (item: StartSearchHit['item'], parentPath: string) => void;
   onSystemCommand?: (command: 'logoff' | 'shutdown') => void;
   onHover?: () => void;
 }
@@ -18,6 +21,7 @@ export function DesktopStartMenuSurface({
   onClose,
   onLaunchApp,
   onOpenPath,
+  onOpenFile,
   onSystemCommand,
   onHover,
 }: DesktopStartMenuSurfaceProps) {
@@ -60,6 +64,7 @@ export function DesktopStartMenuSurface({
         onClose={onClose}
         onLaunchApp={onLaunchApp}
         onOpenPath={onOpenPath}
+        onOpenFile={onOpenFile}
         onSystemCommand={onSystemCommand}
         onHover={onHover}
       />

@@ -86,12 +86,14 @@ export interface StartActionProps {
   onClose: () => void;
   onLaunchApp?: (appId: string) => void;
   onOpenPath?: (path: string) => void;
+  /** Opens a file in its associated viewer (Notepad, Paint, …), the same as double-clicking it in Explorer. */
+  onOpenFile?: (item: StartSearchHit['item'], parentPath: string) => void;
   onSystemCommand?: (command: 'logoff' | 'shutdown') => void;
   onHover?: () => void;
 }
 
 /** Launch, open and close actions that every Start entry uses. */
-export function startActions({ onClose, onLaunchApp, onOpenPath }: StartActionProps) {
+export function startActions({ onClose, onLaunchApp, onOpenPath, onOpenFile }: StartActionProps) {
   return {
     activate(entry: Win7MenuEntry) {
       if (entry.disabled) return;
@@ -99,10 +101,14 @@ export function startActions({ onClose, onLaunchApp, onOpenPath }: StartActionPr
       if (entry.path) onOpenPath?.(entry.path);
       onClose();
     },
-    // A file with an application opens in it; any other file opens its folder in Explorer.
+    // A folder opens in Explorer; a file opens in its associated viewer, the same as Explorer's
+    // own double-click (Notepad for text, Paint for a bitmap, and so on), falling back to its
+    // folder only when nothing else can open it.
     openHit(hit: StartSearchHit) {
       if (hit.appId) onLaunchApp?.(hit.appId);
-      else onOpenPath?.(hit.kind === 'folder' ? hit.path : hit.parentPath);
+      else if (hit.kind === 'folder') onOpenPath?.(hit.path);
+      else if (onOpenFile) onOpenFile(hit.item, hit.parentPath);
+      else onOpenPath?.(hit.parentPath);
       onClose();
     },
   };

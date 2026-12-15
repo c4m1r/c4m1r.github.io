@@ -15,6 +15,8 @@ export interface StartMenu7Props {
   onClose: () => void;
   onLaunchApp?: (appId: string) => void;
   onOpenPath?: (path: string) => void;
+  /** Opens a file search result in its associated viewer, the same as double-clicking it in Explorer. */
+  onOpenFile?: (item: StartSearchHit['item'], parentPath: string) => void;
   onSystemCommand?: (command: 'logoff' | 'shutdown') => void;
   onHover?: () => void;
   /** Windows Vista variant: pinned two-line entries and the Vista places column. */
@@ -38,6 +40,7 @@ export function StartMenu7({
   onClose,
   onLaunchApp,
   onOpenPath,
+  onOpenFile,
   onSystemCommand,
   onHover,
   variant = 'win7',
@@ -130,10 +133,13 @@ export function StartMenu7({
     onClose();
   };
 
-  // A file with an application opens in it; any other file opens its folder in Explorer.
+  // A folder opens in Explorer; a file opens in its associated viewer, the same as Explorer's own
+  // double-click, falling back to its folder only when nothing else can open it.
   const openHit = (hit: StartSearchHit) => {
     if (hit.appId) onLaunchApp?.(hit.appId);
-    else onOpenPath?.(hit.kind === 'folder' ? hit.path : hit.parentPath);
+    else if (hit.kind === 'folder') onOpenPath?.(hit.path);
+    else if (onOpenFile) onOpenFile(hit.item, hit.parentPath);
+    else onOpenPath?.(hit.parentPath);
     onClose();
   };
 
