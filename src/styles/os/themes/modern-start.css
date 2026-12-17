@@ -64,6 +64,11 @@
 .ms-popup button { display: block; width: 100%; height: 36px; padding: 0 14px; border: 0; background: transparent; text-align: left; cursor: default; }
 .ms-popup button:hover { background: var(--ms-hover); }
 
+/* Right-click "Pin to Start" / "Unpin from Start" menu; positioned fixed at the click point in JS
+   (see PinContextMenu) so it is never clipped by a scrollable list/tile panel. */
+.ms-tile-wrap, .ms-pin-wrap { position: relative; }
+.ms-popup--ctx { z-index: 100000; border-radius: 4px; min-width: 190px; white-space: nowrap; }
+
 /* ---------- Windows 10 ---------- */
 .win10-start {
   /* Acrylic glass: translucent with a blur, so the desktop bleeds through tinted dark. */

@@ -14,6 +14,8 @@ export interface DesktopStartMenuSurfaceProps {
   onOpenFile?: (item: StartSearchHit['item'], parentPath: string) => void;
   onSystemCommand?: (command: 'logoff' | 'shutdown') => void;
   onHover?: () => void;
+  /** Recently launched app ids, most recent first; used by the Windows 10/11 Start menus' Most used/Recommended. */
+  recentAppIds?: string[];
 }
 
 export function DesktopStartMenuSurface({
@@ -24,6 +26,7 @@ export function DesktopStartMenuSurface({
   onOpenFile,
   onSystemCommand,
   onHover,
+  recentAppIds,
 }: DesktopStartMenuSurfaceProps) {
   const { theme, language } = useApp();
 
@@ -67,6 +70,7 @@ export function DesktopStartMenuSurface({
         onOpenFile={onOpenFile}
         onSystemCommand={onSystemCommand}
         onHover={onHover}
+        recentAppIds={recentAppIds}
       />
     </div>
   );

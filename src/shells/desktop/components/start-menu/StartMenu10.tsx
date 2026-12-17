@@ -6,7 +6,8 @@ import { getSessionAccount } from '../../../../domain/auth/session';
 import { modernStartText } from '../../../../i18n/modernStartStrings';
 import { startSearchText } from '../../../../i18n/startSearchStrings';
 import { buildModernStartData, startActions, useModernSearch, type StartActionProps } from './modernStartData';
-import { AlphaList, AppRow, PowerPopup, SearchResults } from './ModernStartParts';
+import { AlphaList, AppRow, PinContextMenu, PowerPopup, SearchResults } from './ModernStartParts';
+import { loadPinnedIds, savePinnedIds, togglePinnedId } from './startMenuPins';
 import type { Win7MenuEntry } from './startMenuWin7Lists';
 import '../../../../styles/os/themes/modern-start.css';
 
@@ -17,9 +18,15 @@ import '../../../../styles/os/themes/modern-start.css';
 
 const LIFE_TILES = ['internet-explorer', 'outlook', 'windows-media-player', 'winamp', 'projects-grid'];
 const PLAY_TILES = ['minesweeper', 'snake', 'memory', 'doom1', 'doom2', 'terminal', 'paint', 'calculator'];
+const DEFAULT_TILE_IDS = [...LIFE_TILES, ...PLAY_TILES];
 
-export function StartMenu10(props: StartActionProps) {
-  const { onClose, onSystemCommand, onLaunchApp, onHover } = props;
+export interface StartMenu10Props extends StartActionProps {
+  /** Recently launched app ids, most recent first (shared with the macOS dock's recent-apps list). */
+  recentAppIds?: string[];
+}
+
+export function StartMenu10(props: StartMenu10Props) {
+  const { onClose, onSystemCommand, onLaunchApp, onHover, recentAppIds = [] } = props;
   const { language } = useApp();
   const isRu = language === 'ru';
   const account = getSessionAccount();
@@ -31,7 +38,16 @@ export function StartMenu10(props: StartActionProps) {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [popup, setPopup] = useState<'power' | 'user' | null>(null);
+  const [pinnedIds, setPinnedIds] = useState<string[]>(() => loadPinnedIds(DEFAULT_TILE_IDS));
+  const [tileMenu, setTileMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const { appHits, fileHits } = useModernSearch(query, language, data.allApps, account);
+
+  const togglePin = (id: string) => setPinnedIds((current) => { const next = togglePinnedId(current, id); savePinnedIds(next); return next; });
+
+  const mostUsed = useMemo(() => {
+    const recent = recentAppIds.map((id) => data.byId.get(id)).filter((entry): entry is Win7MenuEntry => Boolean(entry));
+    return (recent.length > 0 ? recent : data.pinned).slice(0, 5);
+  }, [recentAppIds, data]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -65,20 +81,30 @@ export function StartMenu10(props: StartActionProps) {
   const renderTiles = (entries: Win7MenuEntry[]) => (
     <div className="ms-tilegrid">
       {entries.map((entry, index) => (
-        <button
-          key={entry.id}
-          type="button"
-          className={`ms-tile${index === 0 ? ' ms-tile--wide' : ''}`}
-          title={entry.label}
-          onClick={() => activate(entry)}
-          onMouseEnter={onHover}
-        >
-          {entry.icon ? <img src={entry.icon} alt="" /> : null}
-          <span>{entry.label}</span>
-        </button>
+        <div key={entry.id} className="ms-tile-wrap">
+          <button
+            type="button"
+            className={`ms-tile${index === 0 ? ' ms-tile--wide' : ''}`}
+            title={entry.label}
+            onClick={() => activate(entry)}
+            onMouseEnter={onHover}
+            onContextMenu={(event) => { event.preventDefault(); setTileMenu({ id: entry.id, x: event.clientX, y: event.clientY }); }}
+          >
+            {entry.icon ? <img src={entry.icon} alt="" /> : null}
+            <span>{entry.label}</span>
+          </button>
+          {tileMenu?.id === entry.id && (
+            <PinContextMenu language={language} pinned onTogglePin={() => togglePin(entry.id)} onClose={() => setTileMenu(null)} x={tileMenu.x} y={tileMenu.y} />
+          )}
+        </div>
       ))}
     </div>
   );
+
+  const lifeTiles = resolve(LIFE_TILES).filter((entry) => pinnedIds.includes(entry.id));
+  const playTiles = resolve(PLAY_TILES).filter((entry) => pinnedIds.includes(entry.id));
+  const extraPinnedIds = pinnedIds.filter((id) => !DEFAULT_TILE_IDS.includes(id));
+  const extraTiles = resolve(extraPinnedIds);
 
   return (
     <section
@@ -131,14 +157,16 @@ export function StartMenu10(props: StartActionProps) {
         <>
           <div className="ms-list" role="menu">
             <div className="ms-section">{modernStartText(language, 'mostUsed')}</div>
-            {data.pinned.slice(0, 5).map((entry) => <AppRow key={entry.id} entry={entry} onActivate={activate} onHover={onHover} />)}
-            <AlphaList apps={data.allApps} onActivate={activate} onHover={onHover} />
+            {mostUsed.map((entry) => <AppRow key={entry.id} entry={entry} onActivate={activate} onHover={onHover} />)}
+            <AlphaList apps={data.allApps} onActivate={activate} onHover={onHover} language={language} pinnedIds={pinnedIds} onTogglePin={togglePin} />
           </div>
           <div className="ms-tiles">
-            <div className="ms-section">{modernStartText(language, 'lifeAtAGlance')}</div>
-            {renderTiles(resolve(LIFE_TILES))}
-            <div className="ms-section">{modernStartText(language, 'playAndExplore')}</div>
-            {renderTiles(resolve(PLAY_TILES))}
+            {lifeTiles.length > 0 && <div className="ms-section">{modernStartText(language, 'lifeAtAGlance')}</div>}
+            {renderTiles(lifeTiles)}
+            {playTiles.length > 0 && <div className="ms-section">{modernStartText(language, 'playAndExplore')}</div>}
+            {renderTiles(playTiles)}
+            {extraTiles.length > 0 && <div className="ms-section">{modernStartText(language, 'pinned')}</div>}
+            {renderTiles(extraTiles)}
           </div>
         </>
       )}

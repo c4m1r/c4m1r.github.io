@@ -5,7 +5,8 @@ import { THEME_ASSETS } from '../../../../themes/webos/themeAssets';
 import { getSessionAccount } from '../../../../domain/auth/session';
 import { modernStartText } from '../../../../i18n/modernStartStrings';
 import { buildModernStartData, startActions, useModernSearch, type StartActionProps } from './modernStartData';
-import { AlphaList, PowerPopup, SearchResults } from './ModernStartParts';
+import { AlphaList, PinContextMenu, PowerPopup, SearchResults } from './ModernStartParts';
+import { loadPinnedIds, savePinnedIds, togglePinnedId } from './startMenuPins';
 import type { Win7MenuEntry } from './startMenuWin7Lists';
 import '../../../../styles/os/themes/modern-start.css';
 
@@ -18,8 +19,13 @@ const PINNED_EXTRA = ['minesweeper', 'snake', 'memory', 'doom1', 'doom2', 'termi
 const RECOMMENDED_PLACES = ['documents', 'pictures', 'music'];
 const RECOMMENDED_APPS = ['help', 'alarm', 'task-manager'];
 
-export function StartMenu11(props: StartActionProps) {
-  const { onClose, onSystemCommand, onHover } = props;
+export interface StartMenu11Props extends StartActionProps {
+  /** Recently launched app ids, most recent first (shared with the macOS dock's recent-apps list). */
+  recentAppIds?: string[];
+}
+
+export function StartMenu11(props: StartMenu11Props) {
+  const { onClose, onSystemCommand, onHover, recentAppIds = [] } = props;
   const { language } = useApp();
   const isRu = language === 'ru';
   const account = getSessionAccount();
@@ -30,7 +36,11 @@ export function StartMenu11(props: StartActionProps) {
   const [query, setQuery] = useState('');
   const [view, setView] = useState<'start' | 'all'>('start');
   const [powerOpen, setPowerOpen] = useState(false);
+  const [pinnedIds, setPinnedIds] = useState<string[]>(() => loadPinnedIds([...data.pinned.map((entry) => entry.id), ...PINNED_EXTRA]));
+  const [pinMenu, setPinMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const { appHits, fileHits } = useModernSearch(query, language, data.allApps, account);
+
+  const togglePin = (id: string) => setPinnedIds((current) => { const next = togglePinnedId(current, id); savePinnedIds(next); return next; });
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -46,19 +56,27 @@ export function StartMenu11(props: StartActionProps) {
 
   const pinned: Win7MenuEntry[] = useMemo(() => {
     const seen = new Set<string>();
-    return [...data.pinned, ...PINNED_EXTRA.map((id) => data.byId.get(id))]
+    return pinnedIds
+      .map((id) => data.byId.get(id))
       .filter((entry): entry is Win7MenuEntry => Boolean(entry))
       .filter((entry) => (seen.has(entry.id) ? false : (seen.add(entry.id), true)))
       .slice(0, 18);
-  }, [data]);
+  }, [data, pinnedIds]);
 
+  // Recommended shows what was actually opened recently, like the real OS; until there is history
+  // to show, it falls back to a reasonable starter set of folders and apps instead of an empty list.
   const recommended = useMemo(() => {
+    const recent = recentAppIds
+      .map((id) => data.byId.get(id))
+      .filter((entry): entry is Win7MenuEntry => Boolean(entry))
+      .map((entry) => ({ entry, sub: modernStartText(language, 'recentlyOpened') }));
+    if (recent.length > 0) return recent.slice(0, 6);
     const folders = RECOMMENDED_PLACES.map((id) => data.places.find((entry) => entry.id === id)).filter((entry): entry is Win7MenuEntry => Boolean(entry))
       .map((entry) => ({ entry, sub: modernStartText(language, 'folder') }));
     const apps = RECOMMENDED_APPS.map((id) => data.byId.get(id)).filter((entry): entry is Win7MenuEntry => Boolean(entry))
       .map((entry) => ({ entry, sub: modernStartText(language, 'recentlyAdded') }));
     return [...folders, ...apps].slice(0, 6);
-  }, [data, language]);
+  }, [data, language, recentAppIds]);
 
   const run = (command: 'logoff' | 'shutdown') => { onSystemCommand?.(command); onClose(); };
   const searching = query.trim().length > 0;
@@ -92,7 +110,7 @@ export function StartMenu11(props: StartActionProps) {
               <strong>{modernStartText(language, 'allApps')}</strong>
             </div>
             <div className="ms-alllist" role="menu">
-              <AlphaList apps={data.allApps} onActivate={activate} onHover={onHover} />
+              <AlphaList apps={data.allApps} onActivate={activate} onHover={onHover} language={language} pinnedIds={pinnedIds} onTogglePin={togglePin} />
             </div>
           </>
         ) : (
@@ -103,10 +121,22 @@ export function StartMenu11(props: StartActionProps) {
             </div>
             <div className="ms-pingrid" role="menu">
               {pinned.map((entry) => (
-                <button key={entry.id} type="button" className="ms-pin" role="menuitem" onClick={() => activate(entry)} onMouseEnter={onHover}>
-                  {entry.icon ? <img src={entry.icon} alt="" /> : null}
-                  <span>{entry.label}</span>
-                </button>
+                <div key={entry.id} className="ms-pin-wrap">
+                  <button
+                    type="button"
+                    className="ms-pin"
+                    role="menuitem"
+                    onClick={() => activate(entry)}
+                    onMouseEnter={onHover}
+                    onContextMenu={(event) => { event.preventDefault(); setPinMenu({ id: entry.id, x: event.clientX, y: event.clientY }); }}
+                  >
+                    {entry.icon ? <img src={entry.icon} alt="" /> : null}
+                    <span>{entry.label}</span>
+                  </button>
+                  {pinMenu?.id === entry.id && (
+                    <PinContextMenu language={language} pinned onTogglePin={() => togglePin(entry.id)} onClose={() => setPinMenu(null)} x={pinMenu.x} y={pinMenu.y} />
+                  )}
+                </div>
               ))}
             </div>
             <div className="ms-head"><strong>{modernStartText(language, 'recommended')}</strong></div>

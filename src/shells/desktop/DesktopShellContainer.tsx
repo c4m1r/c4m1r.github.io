@@ -2298,6 +2298,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
         className="pointer-events-auto"
         onMouseDown={(event) => event.stopPropagation()}
         onClick={(event) => event.stopPropagation()}
+        onContextMenu={(event) => event.stopPropagation()}
       >
         <DesktopStartMenuSurface
           isOpen={showStartMenu}
@@ -2305,6 +2306,7 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
           onLaunchApp={launchApp}
           onOpenPath={openPathFromMenu}
           onOpenFile={handleOpenFile}
+          recentAppIds={recentAppIds}
           onSystemCommand={(command) => {
             handleSystemCommand(command);
           }}

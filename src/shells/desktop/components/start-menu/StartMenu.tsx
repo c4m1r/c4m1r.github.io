@@ -14,9 +14,11 @@ export interface StartMenuProps {
   onOpenFile?: (item: StartSearchHit['item'], parentPath: string) => void;
   onSystemCommand?: (command: 'logoff' | 'shutdown') => void;
   onHover?: () => void;
+  /** Recently launched app ids, most recent first; used by the Windows 10/11 Start menus' Most used/Recommended. */
+  recentAppIds?: string[];
 }
 
-export function StartMenu({ onClose, onLaunchApp, onOpenPath, onOpenFile, onSystemCommand, onHover }: StartMenuProps) {
+export function StartMenu({ onClose, onLaunchApp, onOpenPath, onOpenFile, onSystemCommand, onHover, recentAppIds }: StartMenuProps) {
   const { theme } = useApp();
 
   if (theme === 'win-98' || theme === 'win2000') {
@@ -32,11 +34,11 @@ export function StartMenu({ onClose, onLaunchApp, onOpenPath, onOpenFile, onSyst
   }
 
   if (theme === 'win10') {
-    return <StartMenu10 onClose={onClose} onLaunchApp={onLaunchApp} onOpenPath={onOpenPath} onOpenFile={onOpenFile} onSystemCommand={onSystemCommand} onHover={onHover} />;
+    return <StartMenu10 onClose={onClose} onLaunchApp={onLaunchApp} onOpenPath={onOpenPath} onOpenFile={onOpenFile} onSystemCommand={onSystemCommand} onHover={onHover} recentAppIds={recentAppIds} />;
   }
 
   if (theme === 'win11') {
-    return <StartMenu11 onClose={onClose} onLaunchApp={onLaunchApp} onOpenPath={onOpenPath} onOpenFile={onOpenFile} onSystemCommand={onSystemCommand} onHover={onHover} />;
+    return <StartMenu11 onClose={onClose} onLaunchApp={onLaunchApp} onOpenPath={onOpenPath} onOpenFile={onOpenFile} onSystemCommand={onSystemCommand} onHover={onHover} recentAppIds={recentAppIds} />;
   }
 
   if (theme === 'win7' || theme === 'vista') {

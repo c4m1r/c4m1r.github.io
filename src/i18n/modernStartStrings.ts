@@ -63,6 +63,18 @@ const MODERN_START_STRINGS = {
     en: 'Type here to search', ru: 'Введите здесь для поиска', fr: 'Taper ici pour rechercher', es: 'Escribe aquí para buscar', zh: '在此键入以搜索',
     ja: 'ここに入力して検索', ko: '여기에 입력하여 검색', be: 'Увядзіце тут для пошуку', kk: 'Іздеу үшін осында теріңіз',
   },
+  pinToStart: {
+    en: 'Pin to Start', ru: 'Закрепить на начальном экране', fr: 'Épingler à Démarrer', es: 'Anclar a Inicio', zh: '固定到"开始"屏幕',
+    ja: 'スタートにピン留めする', ko: '시작 화면에 고정', be: 'Замацаваць на пачатковым экране', kk: 'Бастау экранына бекіту',
+  },
+  unpinFromStart: {
+    en: 'Unpin from Start', ru: 'Открепить от начального экрана', fr: 'Détacher de Démarrer', es: 'Desanclar de Inicio', zh: '从"开始"屏幕取消固定',
+    ja: 'スタートからピン留めを外す', ko: '시작 화면에서 제거', be: 'Адкрапіць ад пачатковага экрана', kk: 'Бастау экранынан босату',
+  },
+  recentlyOpened: {
+    en: 'Recently opened', ru: 'Недавно открыто', fr: 'Ouvert récemment', es: 'Abierto recientemente', zh: '最近打开',
+    ja: '最近開いた項目', ko: '최근에 연 항목', be: 'Нядаўна адкрыта', kk: 'Жақында ашылған',
+  },
 } as const;
 
 export type ModernStartStringKey = keyof typeof MODERN_START_STRINGS;
