@@ -139,8 +139,12 @@ export function parseFrontmatter(content: string, language?: string): { metadata
     if (leadingSpaces === 0) {
       currentParentKey = key;
       if (!rawValue) {
-        // Parent key starting a nested block (or array)
-        metadata[key] = {};
+        // Empty value: an ordinary empty field (e.g. `preview:` with nothing after it) unless
+        // indented lines follow it, in which case the list/nested-object branches below promote
+        // this to an array or object on demand. Defaulting to `{}` here made every empty field an
+        // object — truthy, and not a string, so any code treating it as an optional string (like
+        // `resolveImagePath`) would throw on it.
+        metadata[key] = '';
       } else {
         metadata[key] = parseValue(rawValue);
       }

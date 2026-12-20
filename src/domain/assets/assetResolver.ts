@@ -22,7 +22,7 @@ export function getPictureAssetEntries(): [string, string][] {
  * Resolves a markdown image path to the Vite asset URL registered for the file.
  */
 export function resolveImagePath(imagePath: string): string {
-  if (!imagePath) return '';
+  if (!imagePath || typeof imagePath !== 'string') return '';
 
   if (imagePath.startsWith('blob:') || imagePath.startsWith('http') || imagePath.startsWith('/assets/')) {
     return imagePath;

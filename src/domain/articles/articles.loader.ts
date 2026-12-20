@@ -18,8 +18,10 @@ export async function loadArticles(language: string = 'en'): Promise<Article[]> 
   const defaultPreview = new URL('../../content/blog/preview.webm', import.meta.url).href;
   const processedIds = new Set<string>();
 
-  try {
-    for (const path in blogModules) {
+  for (const path in blogModules) {
+    // One bad file (malformed frontmatter, a missing preview asset, …) must not take the rest of
+    // the blog down with it, so each file gets its own try/catch instead of one wrapping the loop.
+    try {
       const content = (await blogModules[path]()) as string;
       const filename = path.split('/').pop()?.replace('.md', '') || '';
       const relativePath = path.split('/src/content/blog/')[1] || filename + '.md';
@@ -90,9 +92,9 @@ export async function loadArticles(language: string = 'en'): Promise<Article[]> 
         const resolvedPreview = metadata.preview ? resolveImagePath(metadata.preview) : defaultPreview;
         processPost(resolvedPreview);
       }
+    } catch (error) {
+      console.error(`[ArticlesLoader] Failed to load blog post "${path}":`, error);
     }
-  } catch (error) {
-    console.error('[ArticlesLoader] Failed to load blog posts:', error);
   }
 
   // Sort by date descending (newest first)
