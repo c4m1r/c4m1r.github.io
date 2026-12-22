@@ -67,6 +67,9 @@ import win2000IeDesktopIcon from '../../themes/win2000/icons/desktop/internet-ex
 import win2000ShowDesktopIcon from '../../themes/win2000/icons/quick-launch/show-desktop-16.png';
 import win2000IeQuickIcon from '../../themes/win2000/icons/start-menu/internet-explorer-16.png';
 import win2000OutlookQuickIcon from '../../themes/win98/icons/network/mailbox-world/16x16-1.png';
+import win2000NetworkPlacesIcon from '../../themes/win2000/icons/network/network-computers/48x48.png';
+import win98NetworkNeighborhoodIcon from '../../themes/win98/icons/network/network-normal-two-pcs/32x32-0.png';
+import connectToInternetIcon from '../../themes/win98/icons/network/internet-connection-wiz/32x32-0.png';
 import {
   getOsAppTitle,
   getOsSystemLabel,
@@ -86,6 +89,7 @@ import { WIDGETS_STORAGE_KEY, getSharedWidgetVisibility, getWidgetAppearance, sa
 import { AppleLockScreen } from './components/AppleLockScreen';
 import { AppleWidgetGallery } from './components/AppleWidgetGallery';
 import { vistaText } from '../../i18n/vistaStrings';
+import { networkPlacesText } from '../../i18n/networkPlacesStrings';
 import { IosAssistiveTouch } from './components/IosAssistiveTouch';
 import { AppleDesktopViewOptions } from './components/AppleDesktopViewOptions';
 import { IosHomeScreen } from './components/IosHomeScreen';
@@ -889,6 +893,18 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
             };
             return themeKey === 'win2000' ? [documents, computer] : [computer, documents];
           })(),
+          ...(themeKey === 'win2000' ? [{
+            id: 'my-network-places',
+            icon: <img src={win2000NetworkPlacesIcon} alt="" className={desktopIconImageClass} />,
+            label: networkPlacesText(language, 'myNetworkPlacesTitle'),
+            type: 'system' as const,
+          }] : []),
+          ...(themeKey === 'win-98' ? [{
+            id: 'network-neighborhood',
+            icon: <img src={win98NetworkNeighborhoodIcon} alt="" className={desktopIconImageClass} />,
+            label: networkPlacesText(language, 'networkNeighborhoodTitle'),
+            type: 'system' as const,
+          }] : []),
           ...(['win-xp', 'win-98', 'win2000', 'win7', 'vista'].includes(themeKey) ? [{
             id: 'recycle-bin',
             icon: getIconElement('recycle'),
@@ -899,6 +915,12 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
             id: 'internet-explorer',
             icon: <img src={win2000IeDesktopIcon} alt="" className={desktopIconImageClass} />,
             label: 'Internet Explorer',
+            type: 'system' as const,
+          }] : []),
+          ...(themeKey === 'win2000' ? [{
+            id: 'connect-to-internet',
+            icon: <img src={connectToInternetIcon} alt="" className={desktopIconImageClass} />,
+            label: networkPlacesText(language, 'connectToInternetTitle'),
             type: 'system' as const,
           }] : []),
           {
@@ -1404,6 +1426,13 @@ export function DesktopShellContainer(props?: DesktopShellProps) {
         return;
       case 'widget-gallery':
         window.dispatchEvent(new CustomEvent('desktop:open-widget-gallery'));
+        return;
+      case 'my-network-places':
+      case 'network-neighborhood':
+        launchApp('network-neighborhood');
+        return;
+      case 'connect-to-internet':
+        launchApp('connect-to-internet');
         return;
       case 'recycle-bin':
         if (['win-xp', 'win-98', 'win2000', 'win7', 'vista'].includes(themeKey)) {

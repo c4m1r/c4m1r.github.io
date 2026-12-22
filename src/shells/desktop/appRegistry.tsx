@@ -31,6 +31,8 @@ import { BackgammonGame } from '../../apps/games/backgammon';
 import { PinballGame } from '../../apps/games/pinball';
 import { ResumeApp } from './apps/resume/ResumeApp';
 import { TaskManager } from '../../apps/TaskManager';
+import { MyNetworkPlaces } from '../../apps/network/MyNetworkPlaces';
+import { ConnectToInternet } from '../../apps/network/ConnectToInternet';
 
 // Default app identity. OS-specific labels/icons are resolved through src/shells/os/osSkins.ts.
 export const appRegistry: Record<string, DesktopAppDefinition> = {
@@ -165,6 +167,40 @@ export const appRegistry: Record<string, DesktopAppDefinition> = {
     component: Paint,
     defaultWindow: { width: 900, height: 700 },
     showInStartMenu: true,
+    showOnDesktop: true,
+  },
+  'network-neighborhood': {
+    id: 'network-neighborhood',
+    title: {
+      en: 'My Network Places',
+      ru: 'Сетевое окружение',
+      fr: 'Favoris réseau',
+      es: 'Mis sitios de red',
+      zh: '网上邻居',
+      ja: 'マイ ネットワーク',
+      ko: '네트워크 환경',
+    },
+    iconKey: 'folderIcon',
+    component: MyNetworkPlaces,
+    defaultWindow: { width: 480, height: 420 },
+    showInStartMenu: true,
+    showOnDesktop: true,
+  },
+  'connect-to-internet': {
+    id: 'connect-to-internet',
+    title: {
+      en: 'Connect to the Internet',
+      ru: 'Подключение к Интернету',
+      fr: 'Connexion à Internet',
+      es: 'Conectarse a Internet',
+      zh: '连接到 Internet',
+      ja: 'インターネットへの接続',
+      ko: '인터넷에 연결',
+    },
+    iconKey: 'folderIcon',
+    component: ConnectToInternet,
+    defaultWindow: { width: 420, height: 380 },
+    showInStartMenu: false,
     showOnDesktop: true,
   },
   'control-panel': {
