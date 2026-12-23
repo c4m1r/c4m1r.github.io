@@ -863,7 +863,7 @@ export function MyComputer({ currentPath = 'C:\\', onOpenItem, onOpenSlideshow, 
             {isClassicWindows ? <span aria-hidden="true">▣</span> : <img src={foldersToggleIcon} alt="" className="w-4 h-4 object-contain" />}
             <span>{isRu ? 'Папки' : 'Folders'}</span>
           </button>}
-          {isWin95Shell(theme) && (
+          {theme === 'win-98' && (
             <>
               <div className="w-px h-6 bg-gray-400 mx-1" />
               {(['cut', 'copy', 'paste', 'undo', 'delete', 'properties'] as const).map((key) => { const label = classicEditText(language, key); return (
