@@ -21,6 +21,9 @@ export function ConnectToInternet() {
   const load = useCallback(async (forceRefresh = false) => {
     setLoading(true);
     setError(false);
+    // Clear any previously displayed result up front: a failed retry must never leave stale
+    // IP/location/provider data on screen looking like the current, successful result.
+    setInfo(null);
     try {
       const result = await fetchConnectionInfo(forceRefresh);
       setInfo(result);

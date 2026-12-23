@@ -8,37 +8,33 @@ export interface ConnectionInfo {
   sourceUrl: string;
 }
 
-const STORAGE_KEY = 'webos_connection_info_cache_v1';
-const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes, same freshness window as the market-rates widget
-
-interface CachedConnectionInfo {
-  info: ConnectionInfo;
-  fetchedAt: string;
+// A previous revision persisted the looked-up IP/location into sessionStorage. Looking up a
+// visitor's IP is unavoidable to show it, but writing it to any persistent browser storage is not:
+// drop that old key if a prior visit left it behind, and never write there again.
+const LEGACY_STORAGE_KEY = 'webos_connection_info_cache_v1';
+if (typeof window !== 'undefined') {
+  try {
+    sessionStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch {
+    // Storage unavailable; nothing to clean up
+  }
 }
 
+const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes, same freshness window as the market-rates widget
+
+// In-memory only (module-scoped, cleared on full page reload) — never written to any persistent
+// or session storage, so the visitor's IP/location is never retained on disk.
+let memoryCache: { info: ConnectionInfo; fetchedAt: number } | null = null;
+
 function readCache(): ConnectionInfo | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const cached = JSON.parse(raw) as CachedConnectionInfo;
-    if (Date.now() - new Date(cached.fetchedAt).getTime() < CACHE_TTL_MS) {
-      return cached.info;
-    }
-  } catch {
-    // Ignore malformed/unavailable storage
+  if (memoryCache && Date.now() - memoryCache.fetchedAt < CACHE_TTL_MS) {
+    return memoryCache.info;
   }
   return null;
 }
 
 function writeCache(info: ConnectionInfo): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const payload: CachedConnectionInfo = { info, fetchedAt: new Date().toISOString() };
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    // Storage unavailable; just skip caching
-  }
+  memoryCache = { info, fetchedAt: Date.now() };
 }
 
 async function fetchWithTimeout(url: string, timeoutMs = 6000): Promise<Response> {
@@ -67,7 +63,7 @@ export async function fetchConnectionInfo(forceRefresh = false): Promise<Connect
     const res = await fetchWithTimeout('https://ipwho.is/');
     if (res.ok) {
       const data = await res.json();
-      if (data && data.success !== false && data.ip) {
+      if (data && data.success !== false && typeof data.ip === 'string' && data.ip) {
         const info: ConnectionInfo = {
           ip: data.ip,
           city: data.city || undefined,
@@ -89,7 +85,7 @@ export async function fetchConnectionInfo(forceRefresh = false): Promise<Connect
     const res = await fetchWithTimeout('https://ipapi.co/json/');
     if (res.ok) {
       const data = await res.json();
-      if (data && data.ip) {
+      if (data && typeof data.ip === 'string' && data.ip) {
         const info: ConnectionInfo = {
           ip: data.ip,
           city: data.city || undefined,
