@@ -646,6 +646,41 @@
   margin: 0;
 }
 
+.fx-webview__seealso {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #c2cde0;
+}
+
+.fx-webview__seealso-heading {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.fx-webview__seealso-link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 1px 0;
+  margin: 0;
+  font-family: var(--os-font);
+  font-size: 11px;
+  color: #0000ff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fx-webview__seealso-link:hover {
+  text-decoration: underline;
+}
+
+.fx-webview__seealso-link img {
+  flex-shrink: 0;
+}
+
 /* Explorer status bar (Windows 98 and 2000): sunken panels on the window face. */
 .file-explorer--win2000 .fx-status,
 .file-explorer--win-98 .fx-status {

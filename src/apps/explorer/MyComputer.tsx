@@ -23,6 +23,9 @@ import appleDriveIcon from '../../themes/apple/assets/sf-icons/hard-drive.svg';
 import win98ComputerIcon from '../../themes/win98/icons/devices/computer-explorer/16x16-0.png';
 import { isWin95Shell, WIN95_ICON_ASSETS } from '../../themes/win95';
 import { classicEditText } from '../../i18n/classicEditStrings';
+import { networkPlacesText } from '../../i18n/networkPlacesStrings';
+import { myComputerWebViewText } from '../../i18n/myComputerWebViewStrings';
+import win2000NetworkPlacesIcon from '../../themes/win2000/icons/network/network-computers/48x48.png';
 import win2000ComputerIcon from '../../themes/win98/icons/devices/computer-explorer-2k/32x32-0.png';
 import win98FolderIcon from '../../themes/win98/icons/folders/directory-closed/32x32-0.png';
 import win98DriveIcon from '../../themes/win98/icons/devices/hard-disk-drive/32x32-0.png';
@@ -1158,15 +1161,25 @@ export function MyComputer({ currentPath = 'C:\\', onOpenItem, onOpenSlideshow, 
           </aside>
         )}
 
-        {/* Windows 2000 web-view pane: folder title banner and the description of the selected item. */}
+        {/* Windows 2000 web-view pane: folder title banner, the selected item's description, and
+            a "See also" links section, per eat/screens/oc/win2000/02-desktop-my-computer-getting-started.png. */}
         {theme === 'win2000' && !showSidebar && (() => {
           const folderTitle = path === 'My Computer'
             ? (isRu ? 'Мой компьютер' : 'My Computer')
             : addressTextFor(path).split('\\').filter(Boolean).pop() ?? path;
-          const kindOf = (name: string) => /^Local Disk/i.test(name) ? (isRu ? 'Локальный диск' : 'Local Disk')
-            : /^3½|Floppy/i.test(name) ? (isRu ? 'Дисковод 3½' : '3½-Inch Floppy Disk')
-            : /^CD/i.test(name) ? (isRu ? 'Компакт-диск' : 'Compact Disc')
-            : (isRu ? 'Системная папка' : 'System Folder');
+          // Real per-item descriptions for everything under My Computer's root (drives and the
+          // classic control-panel-style system folders), not just a generic "System Folder" kind.
+          const descriptionFor = (name: string): string => {
+            if (/^3½|Floppy/i.test(name)) return myComputerWebViewText(language, 'floppyDescription');
+            if (/^Local Disk/i.test(name)) return myComputerWebViewText(language, 'localDiskDescription');
+            if (/^CD/i.test(name)) return myComputerWebViewText(language, 'cdDescription');
+            if (name === 'Control Panel') return myComputerWebViewText(language, 'controlPanelDescription');
+            if (name === 'Printers') return myComputerWebViewText(language, 'printersDescription');
+            if (name === 'Scheduled Tasks') return myComputerWebViewText(language, 'scheduledTasksDescription');
+            if (name === 'Web Folders') return myComputerWebViewText(language, 'webFoldersDescription');
+            if (name === 'Dial-Up Networking') return myComputerWebViewText(language, 'dialupDescription');
+            return isRu ? 'Системная папка' : 'System Folder';
+          };
           return (
             <aside className="fx-webview" aria-label={folderTitle}>
               <div className="fx-webview__banner">
@@ -1177,11 +1190,30 @@ export function MyComputer({ currentPath = 'C:\\', onOpenItem, onOpenSlideshow, 
                 {selectedItem ? (
                   <>
                     <b>{selectedItem}</b>
-                    <div>{path === 'My Computer' ? kindOf(selectedItem) : ''}</div>
+                    <p>{path === 'My Computer' ? descriptionFor(selectedItem) : (isRu ? 'Папка с файлами' : 'File Folder')}</p>
                   </>
                 ) : (
-                  <p>{isRu ? 'Выберите элемент, чтобы увидеть его описание.' : 'Select an item to view its description.'}</p>
+                  <p>{path === 'My Computer' ? myComputerWebViewText(language, 'rootDescription') : (isRu ? 'Выберите элемент, чтобы увидеть его описание.' : 'Select an item to view its description.')}</p>
                 )}
+                <div className="fx-webview__seealso">
+                  <div className="fx-webview__seealso-heading">{myComputerWebViewText(language, 'seeAlsoHeading')}</div>
+                  <button
+                    type="button"
+                    className="fx-webview__seealso-link"
+                    onClick={() => navigateToPath('C:\\Documents and Settings\\C4m1r\\My Documents')}
+                  >
+                    <img src={folderIcon} alt="" width={16} height={16} />
+                    <span>{myComputerWebViewText(language, 'myDocumentsLink')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="fx-webview__seealso-link"
+                    onClick={() => window.dispatchEvent(new CustomEvent('app:launch', { detail: { appId: 'network-neighborhood' } }))}
+                  >
+                    <img src={win2000NetworkPlacesIcon} alt="" width={16} height={16} />
+                    <span>{networkPlacesText(language, 'myNetworkPlacesTitle')}</span>
+                  </button>
+                </div>
               </div>
             </aside>
           );
