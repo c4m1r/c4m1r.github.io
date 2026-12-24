@@ -1216,24 +1216,41 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
     const abort = new AbortController();
     let objectUrl = '';
     const load = async () => {
-      try {
-        // Request only the metadata region. Local blob URLs and same-origin
-        // music are supported; external streams without CORS fail quietly.
-        const response = await fetch(track.src, { signal: abort.signal, headers: { Range: 'bytes=0-16777215' } });
-        if (!response.ok) return;
-        const audio = await response.blob();
+      // Playback and artwork requests may overlap during manual navigation.
+      // Bypass cached partial media responses and retry without Range if needed.
+      for (const ranged of [true, false]) {
         if (abort.signal.aborted) return;
-        const artwork = await readEmbeddedAudioArtwork(audio);
-        if (!artwork || abort.signal.aborted) return;
-        objectUrl = URL.createObjectURL(artwork);
-        setCover({ source: track.src, url: objectUrl });
-      } catch { /* Missing artwork is not a playback error. */ }
+        try {
+          const response = await fetch(track.src, {
+            signal: abort.signal,
+            cache: 'no-store',
+            ...(ranged ? { headers: { Range: 'bytes=0-16777215' } } : {}),
+          });
+          if (!response.ok) continue;
+          if (response.status === 206 && !/^bytes 0-/i.test(response.headers.get('Content-Range') ?? '')) continue;
+          const audio = await response.blob();
+          if (abort.signal.aborted) return;
+          const artwork = await readEmbeddedAudioArtwork(audio);
+          if (abort.signal.aborted) return;
+          if (!artwork) {
+            if (response.status === 206) continue;
+            return;
+          }
+          objectUrl = URL.createObjectURL(artwork);
+          setCover({ source: track.src, url: objectUrl });
+          return;
+        } catch {
+          if (abort.signal.aborted) return;
+        }
+      }
     };
     void load();
     return () => {
       abort.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      setCover(null);
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        setCover(current => current?.url === objectUrl ? null : current);
+      }
     };
   }, [showVideo, videoShade, videoMode, videoUrl, track.src]);
   const coverUrl = cover?.source === track.src ? cover.url : '';
@@ -2725,7 +2742,7 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
               onPause={() => { setVideoIsPlaying(false); if (isVideoFullscreen) revealFullscreenControls(); }}
             /> : <div className="wa-video__album-art">
               {coverUrl ? <div className="wa-video__cover-stack" key={coverUrl}>
-                <img className="wa-video__cover" src={coverUrl} alt={track.album || track.title} onError={() => setCover(null)} />
+                <img className="wa-video__cover" src={coverUrl} alt={track.album || track.title} onError={() => setCover(current => current?.url === coverUrl ? null : current)} />
                 <img className="wa-video__cover-reflection" src={coverUrl} alt="" aria-hidden="true" />
               </div> : <div className="wa-video__cover-placeholder" style={{ background: albumArt.bg }} aria-label="No embedded album artwork">
                 <span style={{ color: albumArt.accent }}>♫</span>
