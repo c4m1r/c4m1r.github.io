@@ -119,6 +119,86 @@ export function MyComputer({ currentPath = 'C:\\', onOpenItem, onOpenSlideshow, 
     document.addEventListener('mousedown', closeOnOutside);
     return () => document.removeEventListener('mousedown', closeOnOutside);
   }, [viewsMenuOpen]);
+
+  // Classic (98/2000) Explorer toolbar chevron overflow: the real toolbar shrinks the window by
+  // clipping, then offers a double-chevron ">>" button that opens the buttons that no longer fit
+  // as a menu. Ours previously just clipped (`overflow: hidden` in classic.css) with no way to
+  // reach the hidden buttons at all. Measures the toolbar's real button widths against the
+  // container's current width and hides whichever trailing buttons don't fit, listing them (by
+  // their visible label) in a dropdown opened from the chevron; picking one re-dispatches a real
+  // click on the now-hidden DOM button, so it runs the exact same handler it always had.
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const [toolbarOverflowOpen, setToolbarOverflowOpen] = useState(false);
+  const [toolbarHiddenItems, setToolbarHiddenItems] = useState<{ label: string; onSelect: () => void }[]>([]);
+  const toolbarOverflowMenuRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!isClassicWindows) return;
+    const container = toolbarRef.current;
+    if (!container) return;
+    const CHEVRON_RESERVE = 28;
+    const recalc = () => {
+      const items = Array.from(container.children).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement && !el.hasAttribute('data-toolbar-overflow-trigger'),
+      );
+      items.forEach((el) => { el.style.display = ''; });
+      const containerWidth = container.clientWidth;
+      let total = 0;
+      let cutoff = items.length;
+      for (let i = 0; i < items.length; i += 1) {
+        total += items[i].offsetWidth;
+        if (total > containerWidth - CHEVRON_RESERVE) { cutoff = i; break; }
+      }
+      if (cutoff >= items.length) {
+        setToolbarHiddenItems((prev) => (prev.length === 0 ? prev : []));
+        return;
+      }
+      const hidden: { label: string; onSelect: () => void }[] = [];
+      items.forEach((el, i) => {
+        if (i < cutoff) return;
+        el.style.display = 'none';
+        if (el.hasAttribute('data-toolbar-views-wrapper')) {
+          // The Views button opens its own dropdown as a child of this same wrapper, so hiding
+          // the wrapper (needed to reclaim its width) would also hide that dropdown wherever it
+          // tried to render. Flatten its entries directly into the overflow menu instead of
+          // delegating a click to the now-invisible button.
+          if (viewsMenu) {
+            viewsMenu.forEach((entry) => {
+              hidden.push({
+                label: `${isRu ? 'Вид' : 'View'}: ${entry.label}`,
+                onSelect: () => setViewMode(entry.mode),
+              });
+            });
+          }
+          return;
+        }
+        // Every other overflow-able control here is a plain `<button>`.
+        const clickTarget = el.tagName === 'BUTTON' ? el : el.querySelector('button');
+        if (clickTarget) {
+          // Toolbar buttons render a decorative `aria-hidden` icon/glyph span before the real
+          // label span (e.g. the Win2000 edit buttons' empty `.fx-glyph` placeholder) —
+          // querySelector('span') grabbed that one and came back empty, so every hidden button
+          // was silently dropped from the overflow menu instead of being listed. Skip
+          // aria-hidden spans and use the first one that isn't.
+          const labelSpan = Array.from(clickTarget.querySelectorAll('span')).find((span) => span.getAttribute('aria-hidden') !== 'true');
+          const label = labelSpan?.textContent?.trim();
+          if (label) hidden.push({ label, onSelect: () => clickTarget.click() });
+        }
+      });
+      setToolbarHiddenItems(hidden);
+    };
+    recalc();
+    const observer = new ResizeObserver(() => recalc());
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [isClassicWindows, path, viewMode, showSidebar, searchOpen, language, theme, viewsMenu, isRu]);
+  useEffect(() => {
+    if (!toolbarOverflowOpen) return;
+    const closeOnOutside = (event: MouseEvent) => {
+      if (toolbarOverflowMenuRef.current && !toolbarOverflowMenuRef.current.contains(event.target as Node)) setToolbarOverflowOpen(false);
+    };
+    document.addEventListener('mousedown', closeOnOutside);
+    return () => document.removeEventListener('mousedown', closeOnOutside);
+  }, [toolbarOverflowOpen]);
   const isAppleExplorer = theme === 'macos-26' || theme.startsWith('ios-');
   const isIosExplorer = theme.startsWith('ios-');
 
@@ -798,7 +878,7 @@ export function MyComputer({ currentPath = 'C:\\', onOpenItem, onOpenSlideshow, 
         </div>
 
         {/* Standard Action Buttons */}
-        <div className="fx-toolbar flex items-center p-1 bg-[#ece9d8] gap-1 border-b border-[#aca899]">
+        <div ref={toolbarRef} className="fx-toolbar flex items-center p-1 bg-[#ece9d8] gap-1 border-b border-[#aca899]">
           <button
             onClick={handleBack}
             disabled={historyIndex === 0}
@@ -893,7 +973,7 @@ export function MyComputer({ currentPath = 'C:\\', onOpenItem, onOpenSlideshow, 
             </>
           )}
           <div className="w-px h-6 bg-gray-400 mx-1" />
-          <div className="relative" ref={viewsMenuRef}>
+          <div className="relative" ref={viewsMenuRef} data-toolbar-views-wrapper>
             <button
               className="flex items-center gap-1 px-2 py-1 rounded hover:bg-white/60 text-black border-0 bg-transparent"
               aria-haspopup={viewsMenu ? 'menu' : undefined}
@@ -926,6 +1006,41 @@ export function MyComputer({ currentPath = 'C:\\', onOpenItem, onOpenSlideshow, 
               </div>
             )}
           </div>
+          {isClassicWindows && (
+            <div
+              className="fx-toolbar__overflow relative"
+              data-toolbar-overflow-trigger
+              ref={toolbarOverflowMenuRef}
+              style={{ display: toolbarHiddenItems.length > 0 ? 'block' : 'none', marginLeft: 'auto' }}
+              onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setToolbarOverflowOpen(false); }}
+            >
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={toolbarOverflowOpen}
+                aria-label={isRu ? 'Дополнительные кнопки панели инструментов' : 'Show additional toolbar buttons'}
+                className="fx-toolbar__overflow-btn"
+                onClick={() => setToolbarOverflowOpen((open) => !open)}
+              >
+                <span aria-hidden="true">»</span>
+              </button>
+              {toolbarOverflowOpen && (
+                <div role="menu" className="fx-toolbar__overflow-menu">
+                  {toolbarHiddenItems.map((item, index) => (
+                    <button
+                      key={`${item.label}-${index}`}
+                      type="button"
+                      role="menuitem"
+                      className="fx-toolbar__overflow-item"
+                      onClick={() => { item.onSelect(); setToolbarOverflowOpen(false); }}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Address Bar */}
@@ -1190,7 +1305,12 @@ export function MyComputer({ currentPath = 'C:\\', onOpenItem, onOpenSlideshow, 
                 {selectedItem ? (
                   <>
                     <b>{selectedItem}</b>
-                    <p>{path === 'My Computer' ? descriptionFor(selectedItem) : (isRu ? 'Папка с файлами' : 'File Folder')}</p>
+                    {/* EXPLORER-WEBVIEW-01: away from the root, the type must come from the
+                        selected item's own `type` field (folder/drive/file/other), not a
+                        hardcoded "File Folder" and not a guess from its (possibly translated)
+                        display name — reuses the same lookup `detailsForSelection` already does
+                        for the status bar / details view Type column. */}
+                    <p>{path === 'My Computer' ? descriptionFor(selectedItem) : (detailsForSelection?.type ?? (isRu ? 'Элемент' : 'Item'))}</p>
                   </>
                 ) : (
                   <p>{path === 'My Computer' ? myComputerWebViewText(language, 'rootDescription') : (isRu ? 'Выберите элемент, чтобы увидеть его описание.' : 'Select an item to view its description.')}</p>

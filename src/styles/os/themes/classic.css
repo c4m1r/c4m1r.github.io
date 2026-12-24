@@ -606,6 +606,59 @@
   white-space: nowrap;
 }
 
+/* Explorer toolbar chevron overflow (Windows 98/2000): opens whatever buttons no longer fit the
+   window width, same as the real toolbar's double-chevron ">>" button. */
+.fx-toolbar__overflow-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 36px;
+  padding: 0 !important;
+  margin: 0 2px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #000000;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fx-toolbar__overflow-btn:hover {
+  border-color: #ffffff #808080 #808080 #ffffff;
+}
+
+.fx-toolbar__overflow-menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 50;
+  min-width: 140px;
+  padding: 2px 0;
+  background: #c0c0c0;
+  border: 1px solid #808080;
+  box-shadow: 2px 2px 0 #404040;
+}
+
+.fx-toolbar__overflow-item {
+  display: block;
+  width: 100%;
+  padding: 3px 12px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: #000000;
+  font-family: var(--os-font);
+  font-size: 11px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fx-toolbar__overflow-item:hover {
+  background: #000080;
+  color: #ffffff;
+}
+
 /* Windows 2000 My Computer web-view pane (left of the file list when the folder tree is hidden).
    Reference: eat/screens/oc/win2000/02-desktop-my-computer-getting-started.png */
 .file-explorer .fx-webview {
