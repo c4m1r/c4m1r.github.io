@@ -33,6 +33,14 @@ jobs:
       - name: Verify context boundary
         run: npm run verify
 
+      - name: Resolve bundled Winamp track durations
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          node scripts/resolve-winamp-durations.mjs
+
       - name: Typecheck
         run: npm run typecheck
 
