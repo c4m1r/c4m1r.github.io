@@ -23,6 +23,7 @@ import {
   rollbackWinampLocalAudioImport,
 } from '../../system/audio/winampLocalLibrary';
 import './winamp.css';
+import { WinampEjectLibrary } from './WinampEjectLibrary';
 
 // 10 standard Winamp EQ bands in Hz
 const EQ_FREQUENCIES = [70, 180, 320, 600, 1000, 3000, 6000, 12000, 14000, 16000];
@@ -396,6 +397,8 @@ function WinampFourthVisualizer({
 
 export function WinampPlayer({ onClose }: WinampPlayerProps) {
 
+  const [ejectOpen, setEjectOpen] = useState(false);
+  const folderInputRef = useRef<HTMLInputElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const ownsKeyboard = () => {
     const shell = shellRef.current;
@@ -1639,7 +1642,7 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
       const target = event.target;
       if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]')) return;
 
-      const key = event.key.toLowerCase();
+      const key = event.code === 'Numpad0' && activeWindow !== 'equalizer' ? 'l' : event.key.toLowerCase();
       const module = activeWindow === 'playlist' && !showPl || activeWindow === 'equalizer' && !showEq || activeWindow === 'video' && !showVideo ? 'main' : activeWindow;
       const consume = () => { event.preventDefault(); event.stopPropagation(); };
       if (event.ctrlKey || event.altKey || event.shiftKey) {
@@ -1731,7 +1734,7 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
           break;
         }
         case 'l':
-          playlistInputRef.current?.click();
+          setEjectOpen(v => !v);
           break;
         case 'f': {
           const osWindow = videoWindowRef.current?.closest<HTMLElement>('.winamp-os-window');
@@ -2131,7 +2134,7 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
                 <button type="button" className="wa-btn-transport" onClick={() => navigateUnifiedMediaQueue(1)} title="Next media item (B)" aria-keyshortcuts="B">
                   {activeSkin ? <><img className="wa-skin-sprite-default" src={activeSkin.sprites.next} alt="" draggable={false} /><img className="wa-skin-sprite-pressed" src={activeSkin.sprites.nextPressed} alt="" draggable={false} /></> : <span className="wa-transport-glyph wa-transport-glyph--next" aria-hidden="true">▶▶|</span>}
                 </button>
-                <button type="button" className="wa-btn-transport" onClick={() => seek(0)} title="Eject">
+                <button type="button" className="wa-btn-transport" onClick={() => setEjectOpen(v => !v)} title="Eject (L)" aria-keyshortcuts="L">
                   {activeSkin ? <><img className="wa-skin-sprite-default" src={activeSkin.sprites.eject} alt="" draggable={false} /><img className="wa-skin-sprite-pressed" src={activeSkin.sprites.ejectPressed} alt="" draggable={false} /></> : <span className="wa-transport-glyph wa-transport-glyph--eject" aria-hidden="true">⏏</span>}
                 </button>
               </div>
@@ -2946,6 +2949,35 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
         </div>}
         </>}
       </div>}
+      {ejectOpen && <WinampEjectLibrary
+        tracks={playlist}
+        onClose={() => setEjectOpen(false)}
+        onFile={() => playlistInputRef.current?.click()}
+        onFolder={() => folderInputRef.current?.click()}
+        onOpenGroup={(ids) => {
+          const current = winampController.getPlaylist();
+          const first = current.findIndex(item => ids.includes(item.id));
+          if (first < 0) return;
+          setShowPl(true);
+          setActiveWindow('playlist');
+          setPlaylistSelection(current.flatMap((item, index) => ids.includes(item.id) ? [index] : []));
+          winampController.setTrack(first);
+          void play();
+          setEjectOpen(false);
+        }}
+        onStream={(value) => {
+          const url = new URL(value);
+          if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Use an HTTP or HTTPS media URL');
+          const current = winampController.getPlaylist();
+          const existing = current.findIndex(item => item.src === url.href);
+          if (existing < 0) winampController.addTracks([{ id: 'stream-' + crypto.randomUUID(), title: url.hostname, artist: 'Internet radio', durationLabel: '—', src: url.href }]);
+          winampController.setTrack(existing >= 0 ? existing : current.length);
+          void play();
+          setEjectOpen(false);
+        }}
+        colors={activeSkin ? { background: activeSkin.playlistStyle.normalbg, color: activeSkin.playlistStyle.normal } : undefined}
+      />}
+      <input type="file" multiple hidden ref={node => { folderInputRef.current = node; node?.setAttribute('webkitdirectory', ''); }} onChange={event => { void addLocalAudioFiles(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = ''; }} />
     </div>
   );
 }
