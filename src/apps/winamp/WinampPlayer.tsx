@@ -398,7 +398,7 @@ function WinampFourthVisualizer({
 export function WinampPlayer({ onClose }: WinampPlayerProps) {
 
   const [ejectOpen, setEjectOpen] = useState(false);
-  const folderInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const ownsKeyboard = () => {
     const shell = shellRef.current;
@@ -688,7 +688,7 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
       const url = URL.createObjectURL(archive);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'winamp-library.wampack';
+      link.download = 'winamp-library.7amp';
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       const localAssetIds = winampController.getPlaylist()
@@ -2516,7 +2516,7 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
               )}
               <div className="wa-pl__footer wa-pl__footer--classic">
                 <input ref={m3uInputRef} type="file" accept=".m3u,.m3u8,audio/x-mpegurl,audio/mpegurl" hidden onChange={(event) => { void importM3uFile(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
-                <input ref={archiveInputRef} type="file" accept=".wampack,application/vnd.winamp.wampack,application/zip" hidden onChange={(event) => { void importLocalLibraryArchive(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
+                <input ref={archiveInputRef} type="file" accept=".7amp,.wampack,application/vnd.winamp.wampack,application/zip" hidden onChange={(event) => { void importLocalLibraryArchive(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
                 <div className="wa-pl__actions">
                   <button type="button" className="wa-btn-pl" onClick={() => playlistInputRef.current?.click()} title="Add local audio (L)" aria-keyshortcuts="L">ADD</button>
                   <button type="button" className="wa-btn-pl" disabled={!playlistSelection.length || playlist.length <= playlistSelection.length} onClick={() => {
@@ -2540,8 +2540,8 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
                       <button type="button" className="wa-btn-pl" onClick={() => m3uInputRef.current?.click()}>Import M3U</button>
                       <button type="button" className="wa-btn-pl" onClick={exportM3uFile}>Export M3U</button>
                       <button type="button" className="wa-btn-pl" onClick={exportHtmlPlaylist}>Export HTML playlist</button>
-                      <button type="button" className="wa-btn-pl" onClick={() => { void exportLocalLibraryArchive(); }}>Backup local library (.wampack)</button>
-                      <button type="button" className="wa-btn-pl" onClick={() => archiveInputRef.current?.click()}>Restore local library (.wampack)</button>
+                      <button type="button" className="wa-btn-pl" onClick={() => { void exportLocalLibraryArchive(); }}>Backup local library (.7amp)</button>
+                      <button type="button" className="wa-btn-pl" onClick={() => archiveInputRef.current?.click()}>Restore local library (.7amp / .wampack)</button>
                       <button type="button" className="wa-btn-pl" onClick={() => skinInputRef.current?.click()}>Import .wsz skin</button>
                       {skinVisuals && <button type="button" className="wa-btn-pl" onClick={() => { void clearActiveWinampSkin().then(() => { setSkinVisuals(null); setSkinStatus('Built-in Winamp appearance restored'); }).catch(() => { setSkinVisuals(null); setSkinStatus('Built-in appearance restored for this session; saved skin could not be cleared'); }); }}>Reset skin</button>}
                     </div>
