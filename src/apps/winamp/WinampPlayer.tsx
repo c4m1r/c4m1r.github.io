@@ -396,6 +396,13 @@ function WinampFourthVisualizer({
 
 export function WinampPlayer({ onClose }: WinampPlayerProps) {
 
+  const shellRef = useRef<HTMLDivElement>(null);
+  const ownsKeyboard = () => {
+    const shell = shellRef.current;
+    if (!shell || !document.hasFocus() || !shell.getClientRects().length) return false;
+    const host = shell.closest<HTMLElement>('.winamp-os-window');
+    return host ? host.dataset.osWindowActive === 'true' : shell.contains(document.activeElement);
+  };
   const [trackIndex, setTrackIndex] = useState(() => winampController.getState().trackIndex);
   const [isPlaying, setIsPlaying] = useState(() => winampController.getState().isPlaying);
   const [currentTime, setCurrentTime] = useState(() => winampController.getState().currentTime);
@@ -1571,7 +1578,7 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
   useEffect(() => {
     if (!isVideoFullscreen) return;
     const handleFullscreenKeys = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+      if (!ownsKeyboard() || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
       const target = event.target;
       if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]')) return;
       switch (event.key) {
@@ -1628,11 +1635,71 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
   // Webamp-compatible transport shortcuts. Editable controls keep their native keyboard behavior.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (!ownsKeyboard() || event.defaultPrevented || event.isComposing || event.repeat || event.metaKey) return;
       const target = event.target;
       if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]')) return;
 
       const key = event.key.toLowerCase();
+      const module = activeWindow === 'playlist' && !showPl || activeWindow === 'equalizer' && !showEq || activeWindow === 'video' && !showVideo ? 'main' : activeWindow;
+      const consume = () => { event.preventDefault(); event.stopPropagation(); };
+      if (event.ctrlKey || event.altKey || event.shiftKey) {
+        let handled = true;
+        if (event.ctrlKey && !event.altKey && !event.shiftKey) {
+          switch (key) {
+            case 't': setTimeRemainingMode(v => !v); break;
+            case 'w':
+              if (module === 'playlist') setPlShade(v => !v);
+              else if (module === 'equalizer') setEqShade(v => !v);
+              else if (module === 'video') setVideoShade(v => !v);
+              else setMainShade(v => !v);
+              break;
+            case 'tab': {
+              const modules: PlayerWindowKey[] = ['main', ...(showEq ? ['equalizer' as const] : []), ...(showPl ? ['playlist' as const] : []), ...(showVideo ? ['video' as const] : [])];
+              setActiveWindow(modules[(modules.indexOf(module) + 1) % modules.length]);
+              break;
+            }
+            case 'a': if (module === 'playlist') setPlaylistSelection(playlist.map((_, i) => i)); else handled = false; break;
+            case 'i': if (module === 'playlist') setPlaylistSelection(playlist.map((_, i) => i).filter(i => !playlistSelection.includes(i))); else handled = false; break;
+            case 'o': if (module === 'playlist') m3uInputRef.current?.click(); else handled = false; break;
+            case 's': if (module === 'playlist') exportM3uFile(); else if (module === 'equalizer') eqfInputRef.current?.click(); else handled = false; break;
+            case 'r': if (module === 'playlist') { winampController.reversePlaylist(); setPlaylistSelection([]); } else handled = false; break;
+            case 'f4': if (module === 'playlist') setShowPl(false); else if (module === 'equalizer') setShowEq(false); else if (module === 'video') setVideoWindowVisible(false); else handled = false; break;
+            default: handled = false;
+          }
+        } else if (event.altKey && !event.ctrlKey && !event.shiftKey) {
+          switch (key) {
+            case 'e': setShowPl(v => !v); break;
+            case 'g': setShowEq(v => !v); break;
+            case 't': setVideoWindowVisible(!showVideo); break;
+            case 's': skinInputRef.current?.click(); break;
+            default: handled = false;
+          }
+        } else handled = false;
+        if (handled) consume();
+        return;
+      }
+      if (module === 'equalizer') {
+        const up = '1234567890'.indexOf(key);
+        const down = 'qwertyuiop'.indexOf(key);
+        if (key.length === 1 && (up >= 0 || down >= 0)) {
+          const index = up >= 0 ? up : down;
+          handleEqBandChange(index, Math.max(-12, Math.min(12, eqBands[index] + (up >= 0 ? 1 : -1))));
+          consume(); return;
+        }
+        if (key === 'n') { setEqOn(v => { winampController.setEqualizerEnabled(!v); return !v; }); consume(); return; }
+        if (key === 'a') { setEqAuto(v => !v); consume(); return; }
+      }
+      if (module === 'playlist' && ['arrowup','arrowdown','home','end','pageup','pagedown','enter'].includes(key)) {
+        if (!playlist.length) return;
+        const index = playlistSelection[0] ?? trackIndex;
+        if (key === 'enter') { winampController.setTrack(index); void play(); }
+        else {
+          const next = key === 'home' ? 0 : key === 'end' ? playlist.length - 1 : Math.max(0, Math.min(playlist.length - 1, index + (key === 'arrowup' ? -1 : key === 'arrowdown' ? 1 : key === 'pageup' ? -5 : 5)));
+          setPlaylistSelection([next]);
+          shellRef.current?.querySelectorAll('.wa-pl__item')[next]?.scrollIntoView({ block: 'nearest' });
+        }
+        consume(); return;
+      }
       let handled = true;
 
       switch (key) {
@@ -1643,7 +1710,7 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
           void play();
           break;
         case 'c':
-          pause();
+          if (winampController.getState().isPlaying) pause(); else void play();
           break;
         case 'v':
           stop();
@@ -1702,12 +1769,12 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
           handled = false;
       }
 
-      if (handled) event.preventDefault();
+      if (handled) consume();
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [play, pause, stop, currentTime, duration, volume, showVideo, isVideoFullscreen, enterVideoFullscreen]);
+  }, [play, pause, stop, currentTime, duration, volume, showVideo, isVideoFullscreen, enterVideoFullscreen, activeWindow, showPl, showEq, playlist, playlistSelection, trackIndex, eqBands, exportM3uFile, setVideoWindowVisible]);
 
   // Sync EQ slider changes to Web Audio filters
   const handleEqBandChange = (index: number, value: number) => {
@@ -1751,7 +1818,7 @@ export function WinampPlayer({ onClose }: WinampPlayerProps) {
   }, [skinAppearance]);
 
   return (
-    <div className={`wa-shell ${skinAppearance === 'webamp-classic' ? 'wa-shell--webamp-classic' : ''}`} aria-label="Winamp classic player">
+    <div ref={shellRef} tabIndex={-1} onPointerDownCapture={(event) => { if (!(event.target instanceof Element) || !event.target.closest('button, input, textarea, select, a, summary, [contenteditable]')) shellRef.current?.focus({ preventScroll: true }); }} className={`wa-shell ${skinAppearance === 'webamp-classic' ? 'wa-shell--webamp-classic' : ''}`} aria-label="Winamp classic player">
       {activeSkin?.regions && (
         <svg className="wa-skin-region-defs" aria-hidden="true" focusable="false">
           <defs>
