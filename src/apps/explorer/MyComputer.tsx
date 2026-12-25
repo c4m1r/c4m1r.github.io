@@ -14,6 +14,7 @@ import backIcon from '../../themes/winxp/assets/toolbar/back.png';
 import forwardIcon from '../../themes/winxp/assets/toolbar/forward.png';
 import upIcon from '../../themes/winxp/assets/toolbar/folder.png';
 import goIcon from '../../themes/winxp/assets/toolbar/go.png';
+import explorerThrobberSprite from '../../themes/win98/assets/throbber/explorer-throbber-sprite.png';
 import { getItemsFromPath, getFileSystemItemFromPath, FileSystemItem, initialFileSystem } from '../../utils/FileSystem';
 import { searchFileSystem } from '../../utils/fileSearch';
 import { getSessionAccount } from '../../domain/auth/session';
@@ -880,7 +881,17 @@ export function MyComputer({ currentPath = 'C:\\', onOpenItem, onOpenSlideshow, 
           ))}
         </div>
 
-        {/* Standard Action Buttons */}
+        {/* Standard Action Buttons + Address Bar, with the classic animated logo flush to the
+            window's right edge, spanning both rows (matches the real Win98/2000 Explorer "throbber") */}
+        <div className="relative">
+        {isClassicWindows && (
+          <div
+            className="fx-throbber"
+            style={{ backgroundImage: `url(${explorerThrobberSprite})` }}
+            role="img"
+            aria-label={isRu ? 'Анимированный логотип Windows' : 'Animated Windows logo'}
+          />
+        )}
         <div ref={toolbarRef} className="fx-toolbar flex items-center p-1 bg-[#ece9d8] gap-1 border-b border-[#aca899]">
           <button
             onClick={handleBack}
@@ -1138,6 +1149,7 @@ export function MyComputer({ currentPath = 'C:\\', onOpenItem, onOpenSlideshow, 
               <Search size={13} aria-hidden="true" />
             </label>
           )}
+        </div>
         </div>
       </div>
       {searchOpen && (

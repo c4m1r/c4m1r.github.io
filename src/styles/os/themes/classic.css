@@ -606,6 +606,47 @@
   white-space: nowrap;
 }
 
+/* Classic animated "throbber" logo (the rotating-globe/Windows-flag flag, extracted frame-by-frame
+   from a genuine recording of the real Win98/Explorer animation, not hand-drawn) that real Win98/2000
+   Explorer and IE windows show flush to the window's right edge, spanning the toolbar + address bar
+   rows, directly under the titlebar close button. Reserve a right-hand gutter for it so the toolbar
+   and address bar's own flex content don't render underneath it. */
+.file-explorer--win2000 .fx-toolbar,
+.file-explorer--win-98 .fx-toolbar,
+.file-explorer--win2000 .fx-address,
+.file-explorer--win-98 .fx-address {
+  padding-right: 46px !important;
+}
+
+.fx-throbber {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 42px;
+  background-color: #000000;
+  background-repeat: no-repeat;
+  background-position-x: 0%;
+  background-size: 5000% 100%;
+  border: 2px solid;
+  border-color: #808080 #ffffff #ffffff #808080;
+  box-shadow: inset 1px 1px 0 #404040;
+  pointer-events: none;
+  animation: fx-throbber-play 3933ms steps(49) infinite;
+}
+
+@keyframes fx-throbber-play {
+  from { background-position-x: 0%; }
+  to { background-position-x: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-throbber {
+    animation: none;
+    background-position-x: 0%;
+  }
+}
+
 /* Explorer toolbar chevron overflow (Windows 98/2000): opens whatever buttons no longer fit the
    window width, same as the real toolbar's double-chevron ">>" button. */
 .fx-toolbar__overflow-btn {
