@@ -1054,4 +1054,5 @@ Implemented both items from the 2026-11-24 "New requests" section, which had sat
 ### 2026-12-24: Winamp build fix and .7amp extension
 - [x] Fix TS2540 in Eject folder input: mutable nullable React ref. GitHub Actions build job 159231071518 identified the exact error.
 - [x] Export local-library backups as winamp-library.7amp; import accepts .7amp and legacy .wampack. Keep ZIP manifest format identifier and MIME unchanged for compatibility with existing archives; no data migration required.
-- [ ] Verify CI build/deploy and browser folder selection; round-trip .7amp export/import and legacy .wampack restore; audit any remaining user-facing extension labels.
+- [x] Verify CI build/deploy: [Pages run 51535493923](https://github.com/c4m1r/c4m1r.github.io/actions/runs/51535493923) on `acfac67`, build and deploy SUCCESS on 2026-12-24; build log resolved 117 playlist durations and archive tests passed 64/64. This verifies CI, not browser behavior.
+- [ ] Browser acceptance: verify 174 catalog rows, artist/title ordering and displayed durations without changing original metadata; verify browser folder selection, round-trip .7amp export/import and legacy .wampack restore, and audit remaining user-facing extension labels. Physical filename/tag reconciliation remains under WINAMP-CATALOG-02.
