@@ -75,3 +75,6 @@
   background: linear-gradient(90deg, #808080 0%, #c0c0c0 100%) !important;
   color: #d4d0c8 !important;
 }
+
+/* Win2000's titlebar icon size now comes from the sitewide `.xp-titlebar__icon` baseline rule in
+   `xp-shared.css` (16x16, loaded for every theme) — see that file for why this was ever a bug. */

@@ -79,6 +79,17 @@
 }
 
 
+/* The program icon left of the title text: real Windows 98/2000 titlebars show it at a flat 16x16,
+   never scaled up. There was no rule for this at all before, so the `<img>` rendered at its native
+   (much larger) source resolution, blowing out the titlebar. */
+.theme-98 .win98-titlebar__icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
 .theme-98 .win98-titlebar__title {
   margin-right: 24px;
   white-space: nowrap;

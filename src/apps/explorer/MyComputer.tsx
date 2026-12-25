@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../contexts/useApp';
 import { nextCycledViewMode, usesViewsMenu, viewMenuEntries, type ExplorerViewMode } from './explorerViews';
-import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Eye, Grid, List, Search } from 'lucide-react';
+import {
+  ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Eye, Grid, List, Search,
+  Scissors, Copy, ClipboardPaste, Undo2, Trash2, FileCog, History, FolderInput, FolderOutput,
+} from 'lucide-react';
 import folderIcon from '../../themes/winxp/assets/icons/folder_plain.png';
 import computerIcon from '../../themes/winxp/assets/icons/mycomputer.png';
 import searchIconXp from '../../themes/winxp/assets/toolbar/search.png';
@@ -949,9 +952,24 @@ export function MyComputer({ currentPath = 'C:\\', onOpenItem, onOpenSlideshow, 
           {theme === 'win-98' && (
             <>
               <div className="w-px h-6 bg-gray-400 mx-1" />
-              {(['cut', 'copy', 'paste', 'undo', 'delete', 'properties'] as const).map((key) => { const label = classicEditText(language, key); return (
+              {/* No authentic shell32/Explorer "Standard Buttons" coolbar bitmap for these six
+                  commands turned up anywhere in the repo or `eat/` (confirmed by rendering a
+                  contact sheet of all 431 icons in the one period-correct extracted icon pack we
+                  do have — it's shell32 file/folder/system icons, not toolbar command glyphs).
+                  Previously these were blank `.fx-glyph` boxes (reported as "non-canonical gray
+                  squares"); same fallback approach already used for Back/Forward/Up/Search/
+                  Folders/Views on this exact toolbar — a plain vector icon rather than an empty
+                  box — now applied here too, tinted close to each real icon's dominant color. */}
+              {([
+                ['cut', Scissors, '#595959'],
+                ['copy', Copy, '#1557c0'],
+                ['paste', ClipboardPaste, '#8a6d1f'],
+                ['undo', Undo2, '#c23b22'],
+                ['delete', Trash2, '#c23b22'],
+                ['properties', FileCog, '#595959'],
+              ] as const).map(([key, GlyphIcon, color]) => { const label = classicEditText(language, key); return (
                 <button key={label} type="button" disabled className="flex items-center gap-1 px-2 py-1 text-black border-0 bg-transparent disabled:opacity-40">
-                  <span aria-hidden="true" className="fx-glyph" />
+                  <GlyphIcon size={16} color={color} aria-hidden="true" />
                   <span>{label}</span>
                 </button>
               ); })}
@@ -960,13 +978,21 @@ export function MyComputer({ currentPath = 'C:\\', onOpenItem, onOpenSlideshow, 
           {theme === 'win2000' && (
             <>
               <button type="button" className="flex items-center gap-1 px-2 py-1 text-black border-0 bg-transparent">
-                <img src={win98SearchIcon} alt="" className="w-4 h-4 object-contain" style={{ filter: 'grayscale(1)', opacity: 0.55 }} />
+                <History size={16} color="#595959" aria-hidden="true" />
                 <span>{isRu ? 'Журнал' : 'History'}</span>
               </button>
               <div className="w-px h-6 bg-gray-400 mx-1" />
-              {[isRu ? 'Переместить' : 'Move To', isRu ? 'Копировать' : 'Copy To', isRu ? 'Удалить' : 'Delete', isRu ? 'Отменить' : 'Undo'].map((label) => (
+              {/* Same reasoning as the Windows 98 block above: no authentic bitmap for Move To/Copy
+                  To/Delete/Undo exists in the repo or `eat/`, so these get vector fallbacks too,
+                  replacing the blank `.fx-glyph` placeholder boxes. */}
+              {([
+                [isRu ? 'Переместить' : 'Move To', FolderInput, '#d9a441'],
+                [isRu ? 'Копировать' : 'Copy To', FolderOutput, '#d9a441'],
+                [isRu ? 'Удалить' : 'Delete', Trash2, '#c23b22'],
+                [isRu ? 'Отменить' : 'Undo', Undo2, '#c23b22'],
+              ] as const).map(([label, GlyphIcon, color]) => (
                 <button key={label} type="button" disabled className="flex items-center gap-1 px-2 py-1 text-black border-0 bg-transparent disabled:opacity-40">
-                  <span aria-hidden="true" className="fx-glyph" />
+                  <GlyphIcon size={16} color={color} aria-hidden="true" />
                   <span>{label}</span>
                 </button>
               ))}

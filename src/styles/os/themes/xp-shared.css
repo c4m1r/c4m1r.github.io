@@ -1377,3 +1377,21 @@
   0% { opacity: 0; transform: translateY(4px); }
   100% { opacity: 1; transform: translateY(0); }
 }
+
+/* Baseline size for the program icon left of the window title. `Window.tsx` renders every theme
+   except plain Windows 98 (`isXpFamily`) with this shared `xp-window`/`xp-titlebar__icon` markup,
+   but only some themes' own stylesheets (macOS, iOS, Ubuntu, the WebOS/XP pair, and now Win2000)
+   happen to size this icon — every other theme that uses this same markup (Vista, Win7, Win8,
+   Win10, Win11, Server2003...) had no rule for it at all, so the `<img>` rendered at its native
+   source resolution (confirmed on Vista: 256x256, blowing out above and past the titlebar
+   entirely) instead of the real, flat 16x16 a titlebar icon should be. This file loads first for
+   every OS (`css.xpShared` is prepended ahead of each OS's own set in `osStyleSheets.ts`), so a
+   more specific per-theme rule still wins where one already exists.
+   XXX FOLLOW-UP: 16x16 is XP/2000/98's real native size; verify Vista/7/8/10/11 want 16x16 too
+   (their window chrome may call for a slightly larger title icon) before treating this as final —
+   this pass only fixes "oversized to the point of breaking layout", not fine per-theme sizing. */
+.xp-titlebar__icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
